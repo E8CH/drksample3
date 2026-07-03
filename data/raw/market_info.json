@@ -1,0 +1,596 @@
+{
+  "서울특별시|강남구": {
+    "tuition_median": 150000,
+    "academy_cnt": 270,
+    "percentile": 97,
+    "level": "높음",
+    "gyoseupso_cnt": 81,
+    "hagwon_cnt": 189,
+    "gyoseupso_ratio": 0.3
+  },
+  "서울특별시|강동구": {
+    "tuition_median": 130000,
+    "academy_cnt": 137,
+    "percentile": 65,
+    "level": "중간",
+    "gyoseupso_cnt": 91,
+    "hagwon_cnt": 46,
+    "gyoseupso_ratio": 0.66
+  },
+  "서울특별시|강북구": {
+    "tuition_median": 120000,
+    "academy_cnt": 38,
+    "percentile": 29,
+    "level": "낮음",
+    "gyoseupso_cnt": 31,
+    "hagwon_cnt": 7,
+    "gyoseupso_ratio": 0.82
+  },
+  "서울특별시|강서구": {
+    "tuition_median": 135000,
+    "academy_cnt": 122,
+    "percentile": 79,
+    "level": "높음",
+    "gyoseupso_cnt": 90,
+    "hagwon_cnt": 32,
+    "gyoseupso_ratio": 0.74
+  },
+  "서울특별시|관악구": {
+    "tuition_median": 120000,
+    "academy_cnt": 72,
+    "percentile": 29,
+    "level": "낮음",
+    "gyoseupso_cnt": 54,
+    "hagwon_cnt": 18,
+    "gyoseupso_ratio": 0.75
+  },
+  "서울특별시|광진구": {
+    "tuition_median": 120000,
+    "academy_cnt": 71,
+    "percentile": 29,
+    "level": "낮음",
+    "gyoseupso_cnt": 41,
+    "hagwon_cnt": 30,
+    "gyoseupso_ratio": 0.58
+  },
+  "서울특별시|구로구": {
+    "tuition_median": 130000,
+    "academy_cnt": 74,
+    "percentile": 65,
+    "level": "중간",
+    "gyoseupso_cnt": 54,
+    "hagwon_cnt": 20,
+    "gyoseupso_ratio": 0.73
+  },
+  "서울특별시|금천구": {
+    "tuition_median": 130000,
+    "academy_cnt": 38,
+    "percentile": 65,
+    "level": "중간",
+    "gyoseupso_cnt": 33,
+    "hagwon_cnt": 5,
+    "gyoseupso_ratio": 0.87
+  },
+  "서울특별시|노원구": {
+    "tuition_median": 120000,
+    "academy_cnt": 116,
+    "percentile": 29,
+    "level": "낮음",
+    "gyoseupso_cnt": 68,
+    "hagwon_cnt": 48,
+    "gyoseupso_ratio": 0.59
+  },
+  "서울특별시|도봉구": {
+    "tuition_median": 120000,
+    "academy_cnt": 53,
+    "percentile": 29,
+    "level": "낮음",
+    "gyoseupso_cnt": 42,
+    "hagwon_cnt": 11,
+    "gyoseupso_ratio": 0.79
+  },
+  "서울특별시|동대문구": {
+    "tuition_median": 140000,
+    "academy_cnt": 68,
+    "percentile": 90,
+    "level": "높음",
+    "gyoseupso_cnt": 43,
+    "hagwon_cnt": 25,
+    "gyoseupso_ratio": 0.63
+  },
+  "서울특별시|동작구": {
+    "tuition_median": 132500,
+    "academy_cnt": 69,
+    "percentile": 68,
+    "level": "중간",
+    "gyoseupso_cnt": 50,
+    "hagwon_cnt": 19,
+    "gyoseupso_ratio": 0.72
+  },
+  "서울특별시|마포구": {
+    "tuition_median": 140000,
+    "academy_cnt": 156,
+    "percentile": 90,
+    "level": "높음",
+    "gyoseupso_cnt": 63,
+    "hagwon_cnt": 93,
+    "gyoseupso_ratio": 0.4
+  },
+  "서울특별시|서대문구": {
+    "tuition_median": 140000,
+    "academy_cnt": 65,
+    "percentile": 90,
+    "level": "높음",
+    "gyoseupso_cnt": 46,
+    "hagwon_cnt": 19,
+    "gyoseupso_ratio": 0.71
+  },
+  "서울특별시|서초구": {
+    "tuition_median": 150000,
+    "academy_cnt": 126,
+    "percentile": 97,
+    "level": "높음",
+    "gyoseupso_cnt": 73,
+    "hagwon_cnt": 53,
+    "gyoseupso_ratio": 0.58
+  },
+  "서울특별시|성동구": {
+    "tuition_median": 130000,
+    "academy_cnt": 64,
+    "percentile": 65,
+    "level": "중간",
+    "gyoseupso_cnt": 47,
+    "hagwon_cnt": 17,
+    "gyoseupso_ratio": 0.73
+  },
+  "서울특별시|성북구": {
+    "tuition_median": 135000,
+    "academy_cnt": 99,
+    "percentile": 79,
+    "level": "높음",
+    "gyoseupso_cnt": 73,
+    "hagwon_cnt": 26,
+    "gyoseupso_ratio": 0.74
+  },
+  "서울특별시|송파구": {
+    "tuition_median": 130000,
+    "academy_cnt": 186,
+    "percentile": 65,
+    "level": "중간",
+    "gyoseupso_cnt": 114,
+    "hagwon_cnt": 72,
+    "gyoseupso_ratio": 0.61
+  },
+  "서울특별시|양천구": {
+    "tuition_median": 134000,
+    "academy_cnt": 143,
+    "percentile": 73,
+    "level": "높음",
+    "gyoseupso_cnt": 98,
+    "hagwon_cnt": 45,
+    "gyoseupso_ratio": 0.69
+  },
+  "서울특별시|영등포구": {
+    "tuition_median": 130000,
+    "academy_cnt": 86,
+    "percentile": 65,
+    "level": "중간",
+    "gyoseupso_cnt": 67,
+    "hagwon_cnt": 19,
+    "gyoseupso_ratio": 0.78
+  },
+  "서울특별시|용산구": {
+    "tuition_median": 145000,
+    "academy_cnt": 25,
+    "percentile": 92,
+    "level": "높음",
+    "gyoseupso_cnt": 15,
+    "hagwon_cnt": 10,
+    "gyoseupso_ratio": 0.6
+  },
+  "서울특별시|은평구": {
+    "tuition_median": 130000,
+    "academy_cnt": 109,
+    "percentile": 65,
+    "level": "중간",
+    "gyoseupso_cnt": 82,
+    "hagwon_cnt": 27,
+    "gyoseupso_ratio": 0.75
+  },
+  "서울특별시|종로구": {
+    "tuition_median": 155000,
+    "academy_cnt": 19,
+    "percentile": 98,
+    "level": "높음",
+    "gyoseupso_cnt": 14,
+    "hagwon_cnt": 5,
+    "gyoseupso_ratio": 0.74
+  },
+  "서울특별시|중구": {
+    "tuition_median": 125000,
+    "academy_cnt": 16,
+    "percentile": 43,
+    "level": "중간",
+    "gyoseupso_cnt": 11,
+    "hagwon_cnt": 5,
+    "gyoseupso_ratio": 0.69
+  },
+  "서울특별시|중랑구": {
+    "tuition_median": 125000,
+    "academy_cnt": 51,
+    "percentile": 43,
+    "level": "중간",
+    "gyoseupso_cnt": 37,
+    "hagwon_cnt": 14,
+    "gyoseupso_ratio": 0.73
+  },
+  "인천광역시|강화군": {
+    "tuition_median": 120000,
+    "academy_cnt": 5,
+    "percentile": 29,
+    "level": "낮음",
+    "gyoseupso_cnt": 5,
+    "hagwon_cnt": 0,
+    "gyoseupso_ratio": 1.0
+  },
+  "인천광역시|계양구": {
+    "tuition_median": 118000,
+    "academy_cnt": 31,
+    "percentile": 13,
+    "level": "낮음",
+    "gyoseupso_cnt": 17,
+    "hagwon_cnt": 14,
+    "gyoseupso_ratio": 0.55
+  },
+  "인천광역시|남동구": {
+    "tuition_median": 121250,
+    "academy_cnt": 97,
+    "percentile": 30,
+    "level": "낮음",
+    "gyoseupso_cnt": 45,
+    "hagwon_cnt": 52,
+    "gyoseupso_ratio": 0.46
+  },
+  "인천광역시|동구": {
+    "tuition_median": 130000,
+    "academy_cnt": 4,
+    "percentile": 65,
+    "level": "중간",
+    "gyoseupso_cnt": 1,
+    "hagwon_cnt": 3,
+    "gyoseupso_ratio": 0.25
+  },
+  "인천광역시|미추홀구": {
+    "tuition_median": 120000,
+    "academy_cnt": 53,
+    "percentile": 29,
+    "level": "낮음",
+    "gyoseupso_cnt": 26,
+    "hagwon_cnt": 27,
+    "gyoseupso_ratio": 0.49
+  },
+  "인천광역시|부평구": {
+    "tuition_median": 115000,
+    "academy_cnt": 85,
+    "percentile": 11,
+    "level": "낮음",
+    "gyoseupso_cnt": 53,
+    "hagwon_cnt": 32,
+    "gyoseupso_ratio": 0.62
+  },
+  "인천광역시|서구": {
+    "tuition_median": 110750,
+    "academy_cnt": 133,
+    "percentile": 6,
+    "level": "낮음",
+    "gyoseupso_cnt": 53,
+    "hagwon_cnt": 80,
+    "gyoseupso_ratio": 0.4
+  },
+  "인천광역시|연수구": {
+    "tuition_median": 135750,
+    "academy_cnt": 112,
+    "percentile": 81,
+    "level": "높음",
+    "gyoseupso_cnt": 46,
+    "hagwon_cnt": 66,
+    "gyoseupso_ratio": 0.41
+  },
+  "인천광역시|옹진군": {
+    "tuition_median": null,
+    "academy_cnt": 1,
+    "percentile": null,
+    "level": null,
+    "gyoseupso_cnt": 0,
+    "hagwon_cnt": 1,
+    "gyoseupso_ratio": 0.0
+  },
+  "인천광역시|중구": {
+    "tuition_median": 133000,
+    "academy_cnt": 23,
+    "percentile": 70,
+    "level": "높음",
+    "gyoseupso_cnt": 5,
+    "hagwon_cnt": 18,
+    "gyoseupso_ratio": 0.22
+  },
+  "경기도|가평군": {
+    "tuition_median": 108600,
+    "academy_cnt": 9,
+    "percentile": 2,
+    "level": "낮음",
+    "gyoseupso_cnt": 4,
+    "hagwon_cnt": 5,
+    "gyoseupso_ratio": 0.44
+  },
+  "경기도|고양시": {
+    "tuition_median": 125000,
+    "academy_cnt": 278,
+    "percentile": 43,
+    "level": "중간",
+    "gyoseupso_cnt": 131,
+    "hagwon_cnt": 147,
+    "gyoseupso_ratio": 0.47
+  },
+  "경기도|과천시": {
+    "tuition_median": 157500,
+    "academy_cnt": 17,
+    "percentile": 100,
+    "level": "높음",
+    "gyoseupso_cnt": 10,
+    "hagwon_cnt": 7,
+    "gyoseupso_ratio": 0.59
+  },
+  "경기도|광명시": {
+    "tuition_median": 125500,
+    "academy_cnt": 69,
+    "percentile": 44,
+    "level": "중간",
+    "gyoseupso_cnt": 35,
+    "hagwon_cnt": 34,
+    "gyoseupso_ratio": 0.51
+  },
+  "경기도|광주시": {
+    "tuition_median": 133750,
+    "academy_cnt": 85,
+    "percentile": 71,
+    "level": "높음",
+    "gyoseupso_cnt": 36,
+    "hagwon_cnt": 49,
+    "gyoseupso_ratio": 0.42
+  },
+  "경기도|구리시": {
+    "tuition_median": 112500,
+    "academy_cnt": 51,
+    "percentile": 8,
+    "level": "낮음",
+    "gyoseupso_cnt": 22,
+    "hagwon_cnt": 29,
+    "gyoseupso_ratio": 0.43
+  },
+  "경기도|군포시": {
+    "tuition_median": 130000,
+    "academy_cnt": 57,
+    "percentile": 65,
+    "level": "중간",
+    "gyoseupso_cnt": 34,
+    "hagwon_cnt": 23,
+    "gyoseupso_ratio": 0.6
+  },
+  "경기도|김포시": {
+    "tuition_median": 110000,
+    "academy_cnt": 126,
+    "percentile": 5,
+    "level": "낮음",
+    "gyoseupso_cnt": 51,
+    "hagwon_cnt": 75,
+    "gyoseupso_ratio": 0.4
+  },
+  "경기도|남양주시": {
+    "tuition_median": 124300,
+    "academy_cnt": 150,
+    "percentile": 35,
+    "level": "중간",
+    "gyoseupso_cnt": 68,
+    "hagwon_cnt": 82,
+    "gyoseupso_ratio": 0.45
+  },
+  "경기도|동두천시": {
+    "tuition_median": null,
+    "academy_cnt": 7,
+    "percentile": null,
+    "level": null,
+    "gyoseupso_cnt": 0,
+    "hagwon_cnt": 7,
+    "gyoseupso_ratio": 0.0
+  },
+  "경기도|부천시": {
+    "tuition_median": 125000,
+    "academy_cnt": 168,
+    "percentile": 43,
+    "level": "중간",
+    "gyoseupso_cnt": 100,
+    "hagwon_cnt": 68,
+    "gyoseupso_ratio": 0.6
+  },
+  "경기도|성남시": {
+    "tuition_median": 140000,
+    "academy_cnt": 335,
+    "percentile": 90,
+    "level": "높음",
+    "gyoseupso_cnt": 156,
+    "hagwon_cnt": 179,
+    "gyoseupso_ratio": 0.47
+  },
+  "경기도|수원시": {
+    "tuition_median": 115000,
+    "academy_cnt": 304,
+    "percentile": 11,
+    "level": "낮음",
+    "gyoseupso_cnt": 166,
+    "hagwon_cnt": 138,
+    "gyoseupso_ratio": 0.55
+  },
+  "경기도|시흥시": {
+    "tuition_median": 130000,
+    "academy_cnt": 109,
+    "percentile": 65,
+    "level": "중간",
+    "gyoseupso_cnt": 42,
+    "hagwon_cnt": 67,
+    "gyoseupso_ratio": 0.39
+  },
+  "경기도|안산시": {
+    "tuition_median": 127500,
+    "academy_cnt": 84,
+    "percentile": 48,
+    "level": "중간",
+    "gyoseupso_cnt": 27,
+    "hagwon_cnt": 57,
+    "gyoseupso_ratio": 0.32
+  },
+  "경기도|안성시": {
+    "tuition_median": 147500,
+    "academy_cnt": 31,
+    "percentile": 94,
+    "level": "높음",
+    "gyoseupso_cnt": 11,
+    "hagwon_cnt": 20,
+    "gyoseupso_ratio": 0.35
+  },
+  "경기도|안양시": {
+    "tuition_median": 120000,
+    "academy_cnt": 172,
+    "percentile": 29,
+    "level": "낮음",
+    "gyoseupso_cnt": 94,
+    "hagwon_cnt": 78,
+    "gyoseupso_ratio": 0.55
+  },
+  "경기도|양주시": {
+    "tuition_median": 130000,
+    "academy_cnt": 43,
+    "percentile": 65,
+    "level": "중간",
+    "gyoseupso_cnt": 10,
+    "hagwon_cnt": 33,
+    "gyoseupso_ratio": 0.23
+  },
+  "경기도|양평군": {
+    "tuition_median": 126250,
+    "academy_cnt": 15,
+    "percentile": 46,
+    "level": "중간",
+    "gyoseupso_cnt": 9,
+    "hagwon_cnt": 6,
+    "gyoseupso_ratio": 0.6
+  },
+  "경기도|여주시": {
+    "tuition_median": 132500,
+    "academy_cnt": 11,
+    "percentile": 68,
+    "level": "중간",
+    "gyoseupso_cnt": 3,
+    "hagwon_cnt": 8,
+    "gyoseupso_ratio": 0.27
+  },
+  "경기도|연천군": {
+    "tuition_median": null,
+    "academy_cnt": 3,
+    "percentile": null,
+    "level": null,
+    "gyoseupso_cnt": 0,
+    "hagwon_cnt": 3,
+    "gyoseupso_ratio": 0.0
+  },
+  "경기도|오산시": {
+    "tuition_median": 122500,
+    "academy_cnt": 47,
+    "percentile": 33,
+    "level": "중간",
+    "gyoseupso_cnt": 22,
+    "hagwon_cnt": 25,
+    "gyoseupso_ratio": 0.47
+  },
+  "경기도|용인시": {
+    "tuition_median": 120000,
+    "academy_cnt": 316,
+    "percentile": 29,
+    "level": "낮음",
+    "gyoseupso_cnt": 162,
+    "hagwon_cnt": 154,
+    "gyoseupso_ratio": 0.51
+  },
+  "경기도|의왕시": {
+    "tuition_median": 140000,
+    "academy_cnt": 33,
+    "percentile": 90,
+    "level": "높음",
+    "gyoseupso_cnt": 20,
+    "hagwon_cnt": 13,
+    "gyoseupso_ratio": 0.61
+  },
+  "경기도|의정부시": {
+    "tuition_median": 120000,
+    "academy_cnt": 84,
+    "percentile": 29,
+    "level": "낮음",
+    "gyoseupso_cnt": 39,
+    "hagwon_cnt": 45,
+    "gyoseupso_ratio": 0.46
+  },
+  "경기도|이천시": {
+    "tuition_median": 122500,
+    "academy_cnt": 37,
+    "percentile": 33,
+    "level": "중간",
+    "gyoseupso_cnt": 16,
+    "hagwon_cnt": 21,
+    "gyoseupso_ratio": 0.43
+  },
+  "경기도|파주시": {
+    "tuition_median": 110000,
+    "academy_cnt": 108,
+    "percentile": 5,
+    "level": "낮음",
+    "gyoseupso_cnt": 50,
+    "hagwon_cnt": 58,
+    "gyoseupso_ratio": 0.46
+  },
+  "경기도|평택시": {
+    "tuition_median": 140000,
+    "academy_cnt": 109,
+    "percentile": 90,
+    "level": "높음",
+    "gyoseupso_cnt": 44,
+    "hagwon_cnt": 65,
+    "gyoseupso_ratio": 0.4
+  },
+  "경기도|포천시": {
+    "tuition_median": 125000,
+    "academy_cnt": 8,
+    "percentile": 43,
+    "level": "중간",
+    "gyoseupso_cnt": 4,
+    "hagwon_cnt": 4,
+    "gyoseupso_ratio": 0.5
+  },
+  "경기도|하남시": {
+    "tuition_median": 134150,
+    "academy_cnt": 90,
+    "percentile": 75,
+    "level": "높음",
+    "gyoseupso_cnt": 34,
+    "hagwon_cnt": 56,
+    "gyoseupso_ratio": 0.38
+  },
+  "경기도|화성시": {
+    "tuition_median": 134750,
+    "academy_cnt": 280,
+    "percentile": 76,
+    "level": "높음",
+    "gyoseupso_cnt": 128,
+    "hagwon_cnt": 152,
+    "gyoseupso_ratio": 0.46
+  }
+}

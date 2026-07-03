@@ -1,0 +1,2475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>미술학원 상권 분석 AI</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f7fc;--surface:#ffffff;--surface2:#f1f4f9;--border:#dde2ef;
+  --accent:#2563eb;--accent2:#7c3aed;--green:#16a34a;--orange:#d97706;
+  --red:#dc2626;--text:#1a1d27;--muted:#64748b;--card:#ffffff;
+}
+body{font-family:'Pretendard','Malgun Gothic',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* ── 헤더 ── */
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:52px;display:flex;align-items:center;gap:16px;flex-shrink:0;z-index:200}
+header .logo{font-size:15px;font-weight:700;color:var(--accent);white-space:nowrap}
+header .logo span{color:var(--text)}
+nav{display:flex;gap:4px;flex:1}
+nav button{padding:6px 14px;border:none;border-radius:6px;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;transition:.15s;white-space:nowrap}
+nav button:hover{background:var(--surface2);color:var(--text)}
+nav button.active{background:var(--accent);color:#fff;font-weight:600}
+header .badge{background:var(--green);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px;font-weight:700}
+
+/* ── 탭 컨텐츠 ── */
+.tab{display:none;flex:1;overflow:hidden}
+.tab.active{display:flex}
+
+/* ════════════════════════════════════
+   TAB 1: 지도 분석
+════════════════════════════════════ */
+#tab-map{flex-direction:row}
+#map-sidebar{width:340px;background:var(--surface);display:flex;flex-direction:column;border-right:1px solid var(--border);overflow-y:auto}
+#map-sidebar .s-header{padding:16px 18px 12px;border-bottom:1px solid var(--border)}
+#map-sidebar .s-header h2{font-size:14px;font-weight:700}
+#map-sidebar .s-header p{font-size:12px;color:var(--muted);margin-top:3px}
+.map-toolbar{padding:10px 18px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center}
+.map-toolbar button{flex:1;padding:7px 10px;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;color:var(--muted);font-size:12px;cursor:pointer;transition:.15s}
+.map-toolbar button:hover{border-color:var(--accent);color:var(--text)}
+.map-toolbar button.on{background:#eff6ff;border-color:var(--accent);color:var(--accent)}
+.map-legend{display:flex;gap:12px;padding:8px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.map-legend .leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.leg-dot{width:10px;height:10px;border-radius:50%}
+.search-area{padding:14px 18px;border-bottom:1px solid var(--border)}
+.search-area input{width:100%;padding:9px 12px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;outline:none;transition:.2s}
+.search-area input:focus{border-color:var(--accent)}
+.search-area button{width:100%;margin-top:8px;padding:9px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;transition:.15s}
+.search-area button:hover{background:#3a7ae8}
+.seg-pick{padding:10px 18px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.seg-pick-label{font-size:12px;font-weight:700;color:var(--text);flex-basis:100%;margin-bottom:4px}
+.seg-pick-hint{font-size:10.5px;color:var(--muted);flex-basis:100%;margin-top:2px}
+.seg-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;background:var(--surface2);border:1.5px solid var(--border);border-radius:20px;font-size:12px;cursor:pointer;user-select:none;transition:.15s}
+.seg-chip:hover{border-color:var(--accent)}
+.seg-chip:has(input:checked){background:rgba(79,142,247,.15);border-color:var(--accent);color:var(--accent);font-weight:600}
+.seg-chip input{display:none}
+#map-result{flex:1;padding:16px 18px;overflow-y:auto}
+#leaflet-map{flex:1}
+
+/* ── 결과 카드 ── */
+.r-empty{text-align:center;padding:40px 0;color:var(--muted);font-size:13px}
+.r-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.r-card h4{font-size:12px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+.stat-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.stat-label{font-size:12px;color:var(--muted)}
+.stat-val{font-size:13px;font-weight:600}
+.compare-row{display:flex;gap:10px;margin-top:8px}
+.compare-box{flex:1;background:var(--surface2);border-radius:8px;padding:10px;text-align:center}
+.compare-box .label{font-size:11px;color:var(--muted);margin-bottom:4px}
+.compare-box .val{font-size:22px;font-weight:700}
+.val.pred{color:var(--accent)}
+.val.actual{color:var(--green)}
+.feat-bar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.feat-bar .name{font-size:11px;color:var(--muted);width:72px;flex-shrink:0}
+.feat-bar .track{flex:1;height:5px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.feat-bar .fill{height:100%;background:var(--accent);border-radius:99px}
+.feat-bar .fval{font-size:11px;color:var(--text);width:56px;text-align:right}
+
+/* ════════════════════════════════════
+   TAB 2: AI 학습 결과
+════════════════════════════════════ */
+#tab-train{flex-direction:column;overflow-y:auto;padding:24px}
+.section-title{font-size:16px;font-weight:700;margin-bottom:16px;color:var(--text)}
+
+/* 파이프라인 인포 섹션 */
+.info-section{margin-bottom:28px}
+.info-section-title{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px}
+.pipeline-flow{display:flex;align-items:center;gap:0;margin-bottom:20px;overflow-x:auto;padding-bottom:4px}
+.pipe-step{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;min-width:160px;flex-shrink:0}
+.pipe-step .ps-icon{font-size:20px;margin-bottom:6px}
+.pipe-step .ps-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px}
+.pipe-step .ps-desc{font-size:11px;color:var(--muted);line-height:1.4}
+.pipe-arrow{color:var(--border);font-size:20px;padding:0 8px;flex-shrink:0}
+.info-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.info-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.info-card .ic-label{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.info-card .ic-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:5px}
+.info-card .ic-body{font-size:12px;color:var(--muted);line-height:1.5}
+.info-card .ic-tag{display:inline-block;background:var(--accent)22;color:var(--accent);font-size:10px;padding:2px 7px;border-radius:99px;font-weight:600;margin-top:6px;margin-right:4px}
+.info-card .ic-tag.green{background:var(--green)22;color:var(--green)}
+.info-card .ic-tag.purple{background:var(--accent2)22;color:var(--accent2)}
+
+/* 기존 train 패널 스타일 */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px}
+.panel h3{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:16px;text-transform:uppercase;letter-spacing:.5px}
+.metric-big{display:flex;flex-direction:column;align-items:center;padding:8px 0}
+.metric-big .mn{font-size:40px;font-weight:800;line-height:1}
+.metric-big .ml{font-size:12px;color:var(--muted);margin-top:4px}
+.model-table{width:100%;border-collapse:collapse;font-size:13px}
+.model-table th{color:var(--muted);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);font-size:12px}
+.model-table td{padding:8px 8px;border-bottom:1px solid var(--border)}
+.model-table tr:last-child td{border-bottom:none}
+.badge-r2{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}
+.fold-dots{display:flex;gap:4px}
+.fold-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:var(--surface2);color:var(--muted)}
+.fold-dot.good{background:#dcfce7;color:var(--green)}
+.fold-dot.ok{background:#fef9c3;color:var(--orange)}
+.chart-wrap{position:relative;height:240px}
+.chart-wrap-sm{position:relative;height:200px}
+
+/* ════════════════════════════════════
+   TAB 3: 데이터 현황
+════════════════════════════════════ */
+#tab-data{flex-direction:column;overflow-y:auto}
+.data-tab-body{padding:24px;display:flex;flex-direction:column;gap:28px}
+.ds-block{}
+.ds-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px}
+.ds-title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;flex-wrap:wrap}
+
+/* 파이프라인 플로우 */
+.dpf-flow{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding-bottom:4px}
+.dpf-step{background:var(--card);border:1px solid var(--border);border-radius:10px;min-width:190px;max-width:220px;flex-shrink:0}
+.dpf-head{padding:10px 14px 8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.dpf-num{width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dpf-step-title{font-size:12px;font-weight:700}
+.dpf-body{padding:10px 14px}
+.dpf-api{font-size:10px;font-family:monospace;color:var(--muted);background:var(--surface2);padding:4px 7px;border-radius:5px;margin-bottom:8px;line-height:1.4;word-break:break-all}
+.dpf-field{display:flex;align-items:baseline;gap:5px;margin-bottom:3px}
+.dpf-fname{font-family:monospace;font-size:11px;color:var(--accent);background:var(--surface2);padding:1px 5px;border-radius:3px;flex-shrink:0}
+.dpf-fdesc{font-size:11px;color:var(--muted)}
+.dpf-arrow{color:var(--border);font-size:18px;padding:10px 8px;flex-shrink:0;margin-top:14px;align-self:flex-start}
+.dpf-join-box{background:#eff6ff;border:1.5px dashed var(--accent)55;border-radius:10px;padding:10px 14px;min-width:140px;flex-shrink:0;text-align:center}
+.dpf-join-key{font-size:11px;font-family:monospace;color:var(--accent);margin-bottom:4px}
+.dpf-join-desc{font-size:11px;color:var(--muted)}
+
+/* 스키마 테이블 */
+.schema-wrap{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.schema-table{width:100%;border-collapse:collapse;font-size:12px}
+.schema-table th{background:var(--surface2);color:var(--muted);font-weight:700;text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.schema-table td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.schema-table tr:last-child td{border-bottom:none}
+.schema-table tr:hover td{background:var(--surface2)88}
+.sc-mono{font-family:monospace;color:var(--accent);font-size:12px}
+.sc-badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:99px;font-weight:700}
+.sc-feat{background:var(--accent)22;color:var(--accent)}
+.sc-target{background:var(--green)22;color:var(--green)}
+.sc-id{background:var(--surface2);color:var(--muted)}
+
+/* X→y 매핑 박스 */
+.xy-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.xy-side{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;flex:1;min-width:180px}
+.xy-side h4{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.xy-feat-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}
+.xy-feat-num{width:18px;height:18px;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.xy-arrow-col{text-align:center;font-size:28px;color:var(--border);flex-shrink:0}
+.xy-target-num{font-size:40px;font-weight:800;color:var(--green);text-align:center;line-height:1}
+.xy-note{font-size:11px;color:var(--muted);margin-top:4px;text-align:center}
+
+/* 데이터 테이블 */
+.dt-search{padding:7px 12px;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;color:var(--text);font-size:12px;outline:none;width:200px;transition:.2s}
+.dt-search:focus{border-color:var(--accent)}
+.dt-count-badge{font-size:12px;color:var(--muted)}
+.dt-wrap{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.dt-table{width:100%;border-collapse:collapse;font-size:12px;min-width:680px}
+.dt-table th{background:var(--surface2);color:var(--muted);font-weight:700;text-align:right;padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+.dt-table th:first-child{text-align:left}
+.dt-table th:hover{color:var(--text)}
+.dt-table th.sorted{color:var(--accent)}
+.dt-table td{padding:7px 12px;border-bottom:1px solid var(--border);text-align:right}
+.dt-table td:first-child{text-align:left;font-weight:500;color:var(--text)}
+.dt-table tr:last-child td{border-bottom:none}
+.dt-table tr:hover td{background:var(--surface2)66}
+.dt-cnt{font-weight:700;font-size:13px}
+.cnt-0{color:var(--muted)}
+.cnt-low{color:var(--orange)}
+.cnt-mid{color:var(--accent)}
+.cnt-high{color:var(--red)}
+.dt-pg{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--border);background:var(--surface2)55}
+.pg-btn{padding:5px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:12px;cursor:pointer;transition:.15s}
+.pg-btn:hover:not([disabled]){border-color:var(--accent);color:var(--text)}
+.pg-btn[disabled]{opacity:.35;cursor:default}
+.pg-info{font-size:12px;color:var(--muted)}
+
+/* 기존 통계 KPI */
+.data-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kpi-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+.kpi-box .kv{font-size:28px;font-weight:800;color:var(--accent)}
+.kpi-box .kl{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* ════════════════════════════════════
+   TAB 4: 추론 마법사
+════════════════════════════════════ */
+#tab-sim{flex-direction:column;overflow:hidden}
+
+/* 스텝 바 */
+.wizard-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:48px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.wizard-bar .step-chip{display:flex;align-items:center;gap:6px;padding:5px 14px;border-radius:99px;font-size:12px;font-weight:600;color:var(--muted);background:var(--surface2);cursor:default;transition:.2s}
+.wizard-bar .step-chip.done{background:#163a24;color:var(--green)}
+.wizard-bar .step-chip.active{background:var(--accent);color:#fff}
+.wizard-bar .step-arrow{color:var(--border);font-size:14px}
+
+/* 마법사 바디 */
+.wizard-body{display:flex;flex:1;overflow:hidden}
+
+/* 왼쪽 패널 */
+.wiz-left{width:400px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.wiz-left-inner{padding:24px;flex:1}
+.wiz-step{display:none}
+.wiz-step.active{display:block}
+
+/* 오른쪽 결과 패널 */
+.wiz-right{flex:1;display:flex;flex-direction:column;overflow-y:auto;padding:24px;gap:16px}
+
+/* 방법 선택 카드 */
+.method-cards{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.method-card{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:16px 18px;cursor:pointer;transition:.2s;display:flex;align-items:flex-start;gap:14px}
+.method-card:hover{border-color:var(--accent);background:#eff6ff}
+.method-card .mc-icon{font-size:24px;flex-shrink:0;margin-top:2px}
+.method-card .mc-body .mc-title{font-size:14px;font-weight:700;margin-bottom:4px}
+.method-card .mc-body .mc-desc{font-size:12px;color:var(--muted);line-height:1.5}
+.method-card .mc-body .mc-tags{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+.mc-tag{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:600}
+.mc-tag.blue{background:var(--accent)22;color:var(--accent)}
+.mc-tag.green{background:var(--green)22;color:var(--green)}
+.mc-tag.purple{background:var(--accent2)22;color:var(--accent2)}
+
+/* 뒤로 버튼 */
+.back-btn{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--border);border-radius:7px;padding:6px 12px;color:var(--muted);font-size:12px;cursor:pointer;margin-bottom:16px;transition:.15s}
+.back-btn:hover{border-color:var(--accent);color:var(--text)}
+
+/* 스텝 타이틀 */
+.step-title{font-size:15px;font-weight:700;margin-bottom:4px}
+.step-sub{font-size:12px;color:var(--muted);margin-bottom:18px}
+
+/* 피처 직접 입력 */
+.feat-input-group{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.feat-input-group label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.feat-input-group input[type=number]{width:100%;padding:8px 12px;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;color:var(--text);font-size:13px;outline:none;transition:.2s}
+.feat-input-group input[type=number]:focus{border-color:var(--accent)}
+.feat-input-group .fi-hint{font-size:11px;color:var(--muted);margin-top:5px}
+
+/* 슬라이더 (시나리오) */
+.slider-group{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px}
+.slider-group label{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:8px}
+.slider-group label span{font-weight:700;color:var(--text)}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+
+/* 실행 버튼 */
+.run-btn{width:100%;padding:11px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;font-weight:700;transition:.15s;margin-top:4px}
+.run-btn:hover{background:#3a7ae8}
+.run-btn:disabled{background:var(--surface2);color:var(--muted);cursor:not-allowed}
+
+/* 결과 패널 내부 */
+.result-empty{text-align:center;color:var(--muted);font-size:13px;padding:60px 0}
+.result-empty .re-icon{font-size:40px;margin-bottom:12px}
+.sim-result-box{background:var(--card);border:1.5px solid var(--accent);border-radius:12px;padding:20px;text-align:center}
+.sim-result-box .srn{font-size:56px;font-weight:800;color:var(--accent);line-height:1}
+.sim-result-box .srl{font-size:13px;color:var(--muted);margin-top:6px}
+.sim-result-box .srb{font-size:12px;margin-top:8px;font-weight:600}
+.method-badge{display:inline-flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border);border-radius:99px;padding:3px 10px;font-size:11px;color:var(--muted);margin-bottom:12px}
+.feat-result-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.feat-result-card h4{font-size:12px;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+.sensitivity{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sens-card{background:var(--surface2);border-radius:8px;padding:12px}
+.sens-card .sc-label{font-size:11px;color:var(--muted);margin-bottom:4px}
+.sens-card .sc-val{font-size:18px;font-weight:700}
+.sens-card .sc-dir{font-size:11px;margin-top:2px}
+.sc-dir.up{color:var(--green)}
+.sc-dir.down{color:var(--red)}
+.chart-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px}
+.chart-panel h3{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px}
+
+/* 주소 결과 (실제 미술학원 목록) */
+.laundry-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.laundry-item{background:var(--surface2);border-radius:7px;padding:8px 10px;font-size:12px}
+.laundry-item .li-name{font-weight:700;color:var(--green);margin-bottom:2px}
+.laundry-item .li-addr{color:var(--muted)}
+
+/* loading / error */
+.loading-spinner{text-align:center;padding:60px;color:var(--muted);font-size:14px}
+.err-msg{background:#fee2e2;border:1px solid var(--red);border-radius:8px;padding:12px;color:#b91c1c;font-size:13px;margin-bottom:10px}
+
+/* ── 피처 토글 ── */
+.feat-category{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:14px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+.feat-toggle-group{background:var(--card);border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:8px;transition:.15s}
+.feat-toggle-group.disabled{opacity:.5;background:var(--surface2)}
+.feat-toggle-group.unavailable{border-style:dashed;border-color:var(--border)}
+.feat-toggle-header{display:flex;align-items:center;gap:8px;margin-bottom:0}
+.feat-toggle-header label{flex:1;font-size:12px;font-weight:600;color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.feat-toggle-header label .fth-unit{font-size:10px;color:var(--muted);font-weight:400}
+.feat-toggle-check{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+.feat-input-inner{margin-top:8px}
+.feat-input-inner input[type=number]{width:100%;padding:7px 10px;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;color:var(--text);font-size:13px;outline:none;transition:.2s}
+.feat-input-inner input[type=number]:focus{border-color:var(--accent)}
+.feat-input-inner input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;margin-top:4px}
+.feat-mean-tag{display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:99px;padding:2px 8px;font-size:10px;color:var(--muted);margin-top:4px}
+.feat-unavail-tag{display:inline-flex;align-items:center;gap:4px;background:#fffbeb;border:1px solid #fde68a;border-radius:99px;padding:2px 8px;font-size:10px;color:#92400e;margin-top:2px}
+.fi-bar-row{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.fi-bar-name{font-size:11px;color:var(--muted);width:90px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-bar-track{flex:1;height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.fi-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.fi-bar-val{font-size:10px;color:var(--muted);width:40px;text-align:right}
+
+/* 로딩 스피너 */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin-ring{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+
+/* 피처 제거 영향 박스 */
+.ablation-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.abl-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.abl-row:last-of-type{margin-bottom:0}
+.abl-label{font-size:11px;font-weight:700;color:var(--muted);width:30px;flex-shrink:0}
+.abl-val{font-size:15px;font-weight:700;color:var(--text);min-width:50px}
+.abl-diff{font-size:11px;font-weight:600}
+.abl-diff.better{color:var(--green)}
+.abl-diff.worse{color:var(--red)}
+.abl-diff.same{color:var(--muted)}
+
+/* Leaflet 커스텀 */
+.laundry-marker-icon{background:var(--green);border:2px solid #fff;border-radius:50%;width:14px;height:14px;box-shadow:0 0 6px rgba(34,197,94,.5)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎨 미술학원 <span>상권 분석 AI</span></div>
+  <nav>
+    <button class="active" onclick="switchTab('map',this)">📍 지도 분석</button>
+    <button onclick="switchTab('train',this)">🤖 AI 학습 결과</button>
+    <button onclick="switchTab('data',this)">📊 데이터 현황</button>
+    <button onclick="switchTab('sim',this)">🔮 추론 마법사</button>
+  </nav>
+  <div class="badge">전국 2,614개 행정동</div>
+</header>
+
+<!-- ════════════ TAB 1: 지도 분석 ════════════ -->
+<div id="tab-map" class="tab active">
+  <div id="map-sidebar">
+    <div class="s-header">
+      <h2>반경 1km 상권 분석</h2>
+      <p>주소 입력 → AI 예측 + 실제 미술학원 위치</p>
+    </div>
+    <div class="map-toolbar">
+      <button id="btn-overlay" onclick="toggleDistrictOverlay()">🗺️ 전국 분포 보기</button>
+      <button id="btn-hotspot" onclick="toggleHotspotOverlay()">🔥 밀집·공백 지도</button>
+      <button id="btn-housing" onclick="toggleHousingOverlay()">🏘️ 주택유형 밀집</button>
+      <button id="btn-apt" onclick="toggleApartments()">🏢 아파트 단지</button>
+    </div>
+    <div id="housing-legend" style="display:none;padding:6px 18px 8px;border-bottom:1px solid var(--border);background:#fff7ed">
+      <div style="font-size:11px;font-weight:700;color:#9a3412;margin-bottom:6px">주택유형 밀집 — 행정동별 빌라·다세대(연립) 비율</div>
+      <div style="font-size:10.5px;color:var(--muted);margin-bottom:6px">아파트가 적고 <b>빌라·다세대·주택이 밀집</b>한 곳일수록 진하고 큰 원. 저가 소형 주거·1인가구 배후 신호예요.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="leg"><div class="leg-dot" style="background:#fdba74;width:9px;height:9px"></div><span style="font-size:11px">낮음(~20%)</span></div>
+        <div class="leg"><div class="leg-dot" style="background:#f97316;width:11px;height:11px"></div><span style="font-size:11px">보통(20~35%)</span></div>
+        <div class="leg"><div class="leg-dot" style="background:#c2410c;width:13px;height:13px"></div><span style="font-size:11px">높음(35~50%)</span></div>
+        <div class="leg"><div class="leg-dot" style="background:#7c2d12;width:15px;height:15px"></div><span style="font-size:11px">매우 높음(50%↑)</span></div>
+      </div>
+    </div>
+    <div id="hotspot-legend" style="display:none;padding:6px 18px 8px;border-bottom:1px solid var(--border);background:#fef2f2">
+      <div id="hotspot-summary" style="font-size:11px;font-weight:700;color:#991b1b;margin-bottom:6px"></div>
+      <div style="font-size:10.5px;color:var(--muted);margin-bottom:6px">미술학원이 <b>어디에 몰려 있고(밀집)</b> <b>어디가 비어 있는지(공백)</b>를 보여주는 지도예요.</div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div class="leg"><div class="leg-dot" style="background:#dc2626;width:11px;height:11px"></div><span style="font-size:11px"><b>밀집 지역</b> — 여기도 주변도 미술학원 많음 (경쟁 치열·검증된 시장)</span></div>
+        <div class="leg"><div class="leg-dot" style="background:#475569;width:11px;height:11px"></div><span style="font-size:11px"><b>희박 지역</b> — 여기도 주변도 미술학원 적음 (미개척·수요 적음)</span></div>
+        <div class="leg"><div class="leg-dot" style="background:#f59e0b;width:11px;height:11px"></div><span style="font-size:11px"><b>나홀로 많음</b> — 여기만 많고 주변은 적음</span></div>
+        <div class="leg"><div class="leg-dot" style="background:#9333ea;width:11px;height:11px"></div><span style="font-size:11px"><b>나홀로 적음 (틈새)</b> — 주변은 많은데 여기만 적음 → 진입 기회 가능</span></div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">패턴이 뚜렷한 동만 색으로 표시해요. 색 없는 동은 특별한 쏠림이 없는 곳.</div>
+      </div>
+    </div>
+    <div class="map-legend">
+      <div class="leg"><div class="leg-dot" style="background:#2563eb"></div>분석 위치</div>
+      <div class="leg"><div class="leg-dot" style="background:#16a34a"></div>실제 미술학원</div>
+      <div id="facility-legend" class="leg" style="display:none;gap:10px;flex-wrap:wrap"></div>
+      <div id="apt-legend" class="leg" style="display:none;gap:10px;flex-wrap:wrap"></div>
+    </div>
+    <div id="overlay-legend" style="display:none;padding:6px 18px 8px;border-bottom:1px solid var(--border);background:#fffbeb">
+      <div style="font-size:11px;font-weight:700;color:#92400e;margin-bottom:6px">전국 분포 — 각 행정동 중심 기준 1km 반경 내 미술학원 수</div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div class="leg"><div class="leg-dot" style="background:#e2e8f3;border:1px solid #cbd5e1;width:8px;height:8px"></div><span style="font-size:11px">0개</span></div>
+        <div class="leg"><div class="leg-dot" style="background:#f59e0b;width:10px;height:10px"></div><span style="font-size:11px">1~2개</span></div>
+        <div class="leg"><div class="leg-dot" style="background:#f97316;width:12px;height:12px"></div><span style="font-size:11px">3~5개</span></div>
+        <div class="leg"><div class="leg-dot" style="background:#dc2626;width:14px;height:14px"></div><span style="font-size:11px">6개↑</span></div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">원 크기 = 개수 비례 / 원 위치 = 행정동 중심</div>
+      </div>
+      <div style="font-size:10px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:5px;padding:5px 7px;margin-top:6px;line-height:1.5">
+        ⚠️ 분석 원 안에 빨간 원이 보여도 실제 조회 수와 다를 수 있습니다.<br>
+        각 원은 <b>해당 행정동 중심</b>에서 1km를 측정한 값입니다.<br>
+        기준점이 다르면 반경이 겹쳐도 카운트는 다릅니다.
+      </div>
+    </div>
+    <div class="search-area">
+      <input id="addr" type="text" placeholder="예) 서울특별시 마포구 합정동"
+             onkeydown="if(event.key==='Enter')doPredict()">
+      <button onclick="doPredict()">분석하기</button>
+    </div>
+    <div class="seg-pick" id="seg-pick">
+      <span class="seg-pick-label">🎯 타겟 연령층</span>
+      <label class="seg-chip"><input type="checkbox" class="seg-cb" value="유아" onchange="segChanged()">🧸 유아</label>
+      <label class="seg-chip"><input type="checkbox" class="seg-cb" value="초등" onchange="segChanged()">🎒 초등</label>
+      <label class="seg-chip"><input type="checkbox" class="seg-cb" value="중등" onchange="segChanged()">📐 중등</label>
+      <label class="seg-chip"><input type="checkbox" class="seg-cb" value="고등" onchange="segChanged()">📚 고등</label>
+      <label class="seg-chip"><input type="checkbox" class="seg-cb" value="성인" onchange="segChanged()">🧑 성인</label>
+      <span class="seg-pick-hint">복수 선택 가능 · 선택 시 해당 층 수요로 기회 재계산</span>
+    </div>
+    <div id="map-result"><div class="r-empty">주소를 입력하고 분석하기를 눌러주세요</div></div>
+  </div>
+  <div id="leaflet-map"></div>
+</div>
+
+<!-- ════════════ TAB 2: AI 학습 결과 ════════════ -->
+<div id="tab-train" class="tab">
+  <!-- 학습 파이프라인 & 데이터/모델 설명 -->
+  <div class="info-section">
+    <div class="info-section-title">학습 파이프라인</div>
+    <div class="pipeline-flow">
+      <div class="pipe-step">
+        <div class="ps-icon">🗄️</div>
+        <div class="ps-title">1. 데이터 수집</div>
+        <div class="ps-desc">SGIS 인구통계 + 소상공인진흥공단<br>전국 2,614개 행정동</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="ps-icon">⚙️</div>
+        <div class="ps-title">2. 피처 엔지니어링</div>
+        <div class="ps-desc">15개 피처 (인구·주거·접근성·상권)<br>SGIS·KOSIS·VWorld API 수집</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="ps-icon">🔄</div>
+        <div class="ps-title">3. 5-Fold OOF 학습</div>
+        <div class="ps-desc">XGB·LGBM·RF·ET + Hurdle<br>5개 모델 × 5-Fold 교차 검증</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="ps-icon">🎯</div>
+        <div class="ps-title">4. 앙상블 예측</div>
+        <div class="ps-desc">5개 모델 OOF 예측 평균<br>OOF R² = 0.725 (누수 보정)</div>
+      </div>
+    </div>
+
+    <div class="info-section-title">데이터 출처</div>
+    <div class="info-cards">
+      <div class="info-card">
+        <div class="ic-label">입력 피처</div>
+        <div class="ic-title">SGIS 공간통계서비스 (통계청)</div>
+        <div class="ic-body">행정동별 인구 총수, 총 세대 수, 인구밀도(명/km²), 평균 가구원 수. 2020년 기준 센서스 데이터.</div>
+        <span class="ic-tag">인구통계</span>
+        <span class="ic-tag">무료 API</span>
+      </div>
+      <div class="info-card">
+        <div class="ic-label">타겟 변수</div>
+        <div class="ic-title">소상공인진흥공단 상권정보</div>
+        <div class="ic-body">반경 1km 내 미술학원(indsSclsNm) 개수. 예측 대상인 종속변수. 공공데이터포털 API 조회.</div>
+        <span class="ic-tag green">타겟</span>
+        <span class="ic-tag">공공데이터</span>
+      </div>
+    </div>
+
+    <div class="info-section-title">사용 모델</div>
+    <div class="info-cards">
+      <div class="info-card">
+        <div class="ic-label">모델 1</div>
+        <div class="ic-title">XGBoost</div>
+        <div class="ic-body">그래디언트 부스팅 기반 회귀. L1/L2 규제로 과적합 방지. 트리 1,000개, 학습률 0.05.</div>
+        <span class="ic-tag">부스팅</span>
+        <span class="ic-tag purple">OOF R² 0.660</span>
+      </div>
+      <div class="info-card">
+        <div class="ic-label">모델 2</div>
+        <div class="ic-title">LightGBM</div>
+        <div class="ic-body">리프 중심 트리 성장 방식. 대용량 데이터에 빠른 학습. num_leaves=63, 학습률 0.05.</div>
+        <span class="ic-tag">부스팅</span>
+        <span class="ic-tag purple">OOF R² 0.644</span>
+      </div>
+      <div class="info-card">
+        <div class="ic-label">모델 3</div>
+        <div class="ic-title">RandomForest</div>
+        <div class="ic-body">배깅 앙상블 기반 회귀. 이상치에 강건하며 분산 감소. 트리 500개, max_features=sqrt.</div>
+        <span class="ic-tag">배깅</span>
+        <span class="ic-tag purple">OOF R² 0.655</span>
+      </div>
+      <div class="info-card">
+        <div class="ic-label">모델 4</div>
+        <div class="ic-title">ExtraTrees</div>
+        <div class="ic-body">랜덤 분할 기준 선택으로 다양성 극대화. RandomForest와 상호 보완적 예측.</div>
+        <span class="ic-tag">배깅</span>
+        <span class="ic-tag purple">OOF R² 0.647</span>
+      </div>
+      <div class="info-card">
+        <div class="ic-label">모델 5</div>
+        <div class="ic-title">Hurdle (LGBM)</div>
+        <div class="ic-body">2단계 모델: 1단계 분류(있음/없음) × 2단계 회귀(개수). 데이터의 40.9%가 0인 불균형 구조에 특화.</div>
+        <span class="ic-tag">허들</span>
+        <span class="ic-tag purple">OOF R² 0.639</span>
+      </div>
+      <div class="info-card" style="border-color:var(--accent)44">
+        <div class="ic-label">최종</div>
+        <div class="ic-title">앙상블 (5개 평균)</div>
+        <div class="ic-body">5개 모델 OOF 예측값 평균. 모델 다양성으로 일반화 성능 대폭 향상.</div>
+        <span class="ic-tag">앙상블</span>
+        <span class="ic-tag" style="background:#22c55e22;color:#22c55e">OOF R² 0.725</span>
+      </div>
+    </div>
+
+    <div class="info-section-title">입력 피처 설명</div>
+    <div class="info-cards">
+      <div class="info-card">
+        <div class="ic-label">피처 1</div>
+        <div class="ic-title">tot_ppltn — 총 인구</div>
+        <div class="ic-body">행정동 거주 인구 수. 미술학원 수요의 기본 크기 지표. 범위: 약 500~60,000명.</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-label">피처 2</div>
+        <div class="ic-title">households — 세대 수</div>
+        <div class="ic-body">총 거주 세대 수. 자녀 양육 가구 규모로 미술학원 수요 기반 반영. 범위: 약 200~25,000세대.</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-label">피처 3</div>
+        <div class="ic-title">ppltn_dnsty — 인구밀도</div>
+        <div class="ic-body">단위면적(km²)당 인구. 밀도가 높을수록 접근성 수요 증가. 범위: 100~80,000명/km².</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-label">피처 4</div>
+        <div class="ic-title">avg_fmember — 평균 가구원</div>
+        <div class="ic-body">평균 가구원 수. 낮을수록 1인 가구 비율이 높아 미술학원 수요 증가. 범위: 1.0~4.5명.</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-label">피처 5</div>
+        <div class="ic-title">avg_age — 평균 연령</div>
+        <div class="ic-body">행정동 주민 평균 연령. 젊은 1인 가구 밀집 지역일수록 낮고 미술학원 수요 ↑. 범위: 25~60세. 출처: SGIS 인구통계.</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-label">피처 6</div>
+        <div class="ic-title">single_hh_ratio — 1인가구 비율</div>
+        <div class="ic-body">전체 가구 중 1인 가구 비율. 결혼 가정은 세탁기 보유율이 높아 미술학원 이용 적음. 전국 평균 약 30%. 출처: KOSIS 2020 인구총조사.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">학습 성능 지표</div>
+  <div id="train-content"><div class="loading-spinner">로딩 중...</div></div>
+</div>
+
+<!-- ════════════ TAB 3: 데이터 현황 ════════════ -->
+<div id="tab-data" class="tab">
+<div class="data-tab-body">
+
+  <!-- 섹션 1: 수집 파이프라인 -->
+  <div class="ds-block">
+    <div class="ds-title">1단계 — 데이터 수집 과정</div>
+    <div class="dpf-flow">
+      <div class="dpf-step">
+        <div class="dpf-head"><div class="dpf-num">①</div><div class="dpf-step-title">SGIS 인구통계 API</div></div>
+        <div class="dpf-body">
+          <div class="dpf-api">GET sgisapi.kostat.go.kr<br>/stats/population.json<br>?adm_cd={시군구코드}&year=2020</div>
+          <div class="dpf-field"><span class="dpf-fname">ppltn_dnsty</span><span class="dpf-fdesc">인구밀도</span></div>
+          <div class="dpf-field"><span class="dpf-fname">avg_fmember</span><span class="dpf-fdesc">평균 가구원</span></div>
+          <div class="dpf-field"><span class="dpf-fname">avg_age</span><span class="dpf-fdesc">평균 연령</span></div>
+          <div style="margin-top:8px;font-size:11px;color:var(--muted)">수도권(서울·경기·인천) 시군구 반복 수집<br>수집 스크립트: <span style="font-family:monospace;color:var(--accent)">src/collect.py</span></div>
+        </div>
+      </div>
+      <div class="dpf-arrow">+</div>
+      <div class="dpf-step">
+        <div class="dpf-head"><div class="dpf-num">②</div><div class="dpf-step-title">KOSIS 인구주택총조사</div></div>
+        <div class="dpf-body">
+          <div class="dpf-api">GET kosis.kr/openapi/Param/<br>statisticsParameterData.do<br>?tblId=DT_1B26006_A01 · DT_1JC1505</div>
+          <div class="dpf-field"><span class="dpf-fname">net_migration_rate</span><span class="dpf-fdesc">순이동률</span></div>
+          <div class="dpf-field"><span class="dpf-fname">officetel_ratio</span><span class="dpf-fdesc">오피스텔 비율</span></div>
+          <div style="margin-top:6px;font-size:11px;color:var(--muted)">2020 인구총조사·주민등록 이동통계<br>스크립트: <span style="font-family:monospace;color:var(--accent)">enrich_*.py</span></div>
+        </div>
+      </div>
+      <div class="dpf-arrow">+</div>
+      <div class="dpf-step">
+        <div class="dpf-head"><div class="dpf-num">③</div><div class="dpf-step-title">소상공인 상권 API</div></div>
+        <div class="dpf-body">
+          <div class="dpf-api">GET apis.data.go.kr<br>/B553077/.../storeListInRadius<br>?cx={경도}&cy={위도}&radius=1000</div>
+          <div class="dpf-field"><span class="dpf-fname" style="color:var(--green)">laundry_cnt</span><span class="dpf-fdesc" style="color:var(--green)">미술학원 수 (타겟)</span></div>
+          <div class="dpf-field"><span class="dpf-fname">academy_cnt</span><span class="dpf-fdesc">주변 학원 수</span></div>
+          <div style="margin-top:6px;font-size:11px;color:var(--muted)">타겟: <span style="color:var(--green);font-family:monospace">P85622 · 입시 제외</span> 종합 미술학원<br>1km 반경 · <span style="font-family:monospace;color:var(--accent)">collect.py · collect_academy.py</span></div>
+        </div>
+      </div>
+      <div class="dpf-arrow">+</div>
+      <div class="dpf-step" style="border-color:#7c3aed55">
+        <div class="dpf-head" style="border-color:#7c3aed33"><div class="dpf-num" style="background:#7c3aed">④</div><div class="dpf-step-title">공간 파생 (GIS)</div></div>
+        <div class="dpf-body">
+          <div class="dpf-api">SGIS 경계 인접성 · centroid<br>+ VWorld 고시원 POI</div>
+          <div class="dpf-field"><span class="dpf-fname" style="color:#7c3aed">nbr_* (7)</span><span class="dpf-fdesc">이웃 동 공간랙</span></div>
+          <div class="dpf-field"><span class="dpf-fname" style="color:#7c3aed">dist_to_center · pop_within_3km</span><span class="dpf-fdesc">접근성</span></div>
+          <div class="dpf-field"><span class="dpf-fname" style="color:#7c3aed">dist_to_gosiwon · gosiwon_2km</span><span class="dpf-fdesc">1인거처 수요</span></div>
+          <div style="margin-top:6px;font-size:11px;color:var(--muted)">인접 행정동 평균(spatial lag)·거리·밀도 파생<br>스크립트: <span style="font-family:monospace;color:#7c3aed">enrich_spatial · enrich_access · collect_poi2</span></div>
+        </div>
+      </div>
+      <div class="dpf-arrow" style="font-size:22px;margin-top:16px">→</div>
+      <div class="dpf-join-box" style="margin-top:10px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">JOIN 기준</div>
+        <div class="dpf-join-key">adm_cd7</div>
+        <div class="dpf-join-desc">행정동 코드 7자리<br>(SGIS 내부 코드)</div>
+        <div style="margin-top:8px;font-size:11px;color:var(--muted)">⚠️ 행안부 코드와 다름<br>(충북: SGIS=33, 행안부=43)</div>
+      </div>
+      <div class="dpf-arrow" style="font-size:22px;margin-top:16px">→</div>
+      <div class="dpf-step" style="border-color:var(--accent)55">
+        <div class="dpf-head" style="border-color:var(--accent)33"><div class="dpf-num" style="background:var(--green)">✓</div><div class="dpf-step-title">최종 학습 데이터셋</div></div>
+        <div class="dpf-body">
+          <div style="font-size:22px;font-weight:800;color:var(--accent);text-align:center;margin:4px 0">1,031행</div>
+          <div style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:8px">수도권 행정동 (서울·경기·인천)</div>
+          <div class="dpf-field"><span class="dpf-fname">17개 입력 피처 X</span><span class="dpf-fdesc">인구·주거·GIS</span></div>
+          <div class="dpf-field"><span class="dpf-fname">인구통계 3 · 이동/주거 2</span><span class="dpf-fdesc">X₁~X₅</span></div>
+          <div class="dpf-field"><span class="dpf-fname" style="color:#7c3aed">이웃 GIS 7 · 접근성 4</span><span class="dpf-fdesc">X₆~X₁₆</span></div>
+          <div class="dpf-field"><span class="dpf-fname">academy_cnt</span><span class="dpf-fdesc">X₁₇ (핵심)</span></div>
+          <div class="dpf-field"><span class="dpf-fname" style="color:var(--green)">laundry_cnt</span><span class="dpf-fdesc" style="color:var(--green)">타겟 y</span></div>
+          <div style="margin-top:8px;font-size:11px;color:var(--muted)">저장: <span style="font-family:monospace;color:var(--accent)">data/raw/features_raw.csv</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 섹션 2: 데이터 스키마 -->
+  <div class="ds-block">
+    <div class="ds-title">2단계 — 데이터 스키마 (컬럼 구조)</div>
+    <div class="schema-wrap">
+      <table class="schema-table">
+        <thead>
+          <tr>
+            <th>컬럼명</th><th>한국어</th><th>출처</th><th>모델 역할</th><th>타입</th><th>범위 / 단위</th><th>설명</th>
+          </tr>
+        </thead>
+        <tbody id="schema-tbody">
+          <tr>
+            <td><span class="sc-mono">adm_nm</span></td>
+            <td>행정동명</td>
+            <td>SGIS</td>
+            <td><span class="sc-badge sc-id">식별자</span></td>
+            <td>문자열</td>
+            <td>—</td>
+            <td>예) 합정동, 상수동</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">tot_ppltn</span></td>
+            <td>총 인구</td>
+            <td>SGIS 인구통계</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₁</span></td>
+            <td>수치(명)</td>
+            <td>500 ~ 60,000명</td>
+            <td>행정동 거주 총 인구 수. 수요 규모의 기본 지표.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">households</span></td>
+            <td>세대 수</td>
+            <td>SGIS 인구통계</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₂</span></td>
+            <td>수치(세대)</td>
+            <td>200 ~ 25,000세대</td>
+            <td>총 거주 세대 수. 자녀 양육 가구 규모 기반 수요 반영.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">ppltn_dnsty</span></td>
+            <td>인구밀도</td>
+            <td>SGIS 인구통계</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₃</span></td>
+            <td>수치(명/km²)</td>
+            <td>100 ~ 80,000명/km²</td>
+            <td>면적 대비 인구. 고밀도일수록 접근 편의 수요 증가.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">avg_fmember</span></td>
+            <td>평균 가구원</td>
+            <td>SGIS 인구통계</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₄</span></td>
+            <td>수치(명)</td>
+            <td>1.0 ~ 4.5명</td>
+            <td>평균 가구원 수. 낮을수록 1인 가구 비율 높아 미술학원 수요 ↑.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">avg_age</span></td>
+            <td>평균 연령</td>
+            <td>SGIS 인구통계</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₅</span></td>
+            <td>수치(세)</td>
+            <td>25 ~ 60세</td>
+            <td>행정동 주민 평균 연령. 낮을수록 젊은 1인 가구 비율 높아 수요 ↑.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">single_hh_ratio</span></td>
+            <td>1인가구 비율</td>
+            <td>KOSIS 인구총조사</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₆</span></td>
+            <td>수치(비율)</td>
+            <td>0.10 ~ 0.70</td>
+            <td>전체 가구 중 1인 가구 비율. 높을수록 미술학원 이용 가능성 ↑. 2020 인구총조사 기준.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">non_apt_ratio</span></td>
+            <td>비아파트 비율</td>
+            <td>KOSIS 인구총조사</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₇</span></td>
+            <td>수치(비율)</td>
+            <td>0.00 ~ 1.00</td>
+            <td>전체 주택 중 아파트 외 비율. 높을수록 세탁기 미보유 가구 多.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">bila_ratio</span></td>
+            <td>빌라 비율</td>
+            <td>KOSIS 인구총조사</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₈</span></td>
+            <td>수치(비율)</td>
+            <td>0.00 ~ 1.00</td>
+            <td>연립·다세대 주택 비율. 세탁 시설 공유 수요와 연관.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">subway_dist_km</span></td>
+            <td>지하철역 거리</td>
+            <td>VWorld POI API</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₉</span></td>
+            <td>수치(km)</td>
+            <td>0.1 ~ 214km</td>
+            <td>행정동 중심에서 가장 가까운 지하철역까지 직선 거리. 유동인구 접근성 반영.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">univ_dist_km</span></td>
+            <td>대학교 거리</td>
+            <td>VWorld POI API</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₁₀</span></td>
+            <td>수치(km)</td>
+            <td>0.0 ~ 40km</td>
+            <td>가장 가까운 대학교까지 직선 거리. 대학가일수록 1인 청년 가구 집중.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">avg_area_m2</span></td>
+            <td>1인당 주거면적</td>
+            <td>KOSIS DT_1JC1521</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₁₁</span></td>
+            <td>수치(㎡)</td>
+            <td>15 ~ 60㎡</td>
+            <td>시군구 단위 1인당 주거 전용면적. 좁을수록 소형 주거 밀집 → 공용 세탁 수요 ↑.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">net_migration_rate</span></td>
+            <td>순이동률</td>
+            <td>KOSIS DT_1B26006_A01</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₁₂</span></td>
+            <td>수치(소수)</td>
+            <td>-0.02 ~ 0.02</td>
+            <td>시도 단위 순이동률(전입-전출). 양수면 인구 유입 지역. 2022년 기준.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">officetel_ratio</span></td>
+            <td>오피스텔 비율</td>
+            <td>KOSIS DT_1JC1505</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₁₃</span></td>
+            <td>수치(소수)</td>
+            <td>0.0 ~ 0.40</td>
+            <td>시군구 단위 오피스텔 거주 가구 비율. 세탁기 미보유 가능성이 높은 주거 유형.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">juv_suprt_per</span></td>
+            <td>유소년 부양비</td>
+            <td>SGIS 인구통계</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₁₄</span></td>
+            <td>수치</td>
+            <td>5.0 ~ 60.0</td>
+            <td>유소년(0~14세) 인구 / 생산연령(15~64세) 인구 × 100. 낮을수록 생산연령 비율이 높은 지역.</td>
+          </tr>
+          <tr>
+            <td><span class="sc-mono">corp_cnt</span></td>
+            <td>사업체 수</td>
+            <td>SGIS 인구통계</td>
+            <td><span class="sc-badge sc-feat">입력 피처 X₁₅</span></td>
+            <td>정수(개)</td>
+            <td>100 ~ 30,000</td>
+            <td>행정동 내 사업체 수. 상권 밀도 지표. 밀집 상권일수록 유동인구 많아 미술학원 수요 높을 수 있음.</td>
+          </tr>
+          <tr style="background:var(--green)08">
+            <td><span class="sc-mono" style="color:var(--green)">laundry_cnt</span></td>
+            <td>미술학원 수</td>
+            <td>소상공인진흥공단</td>
+            <td><span class="sc-badge sc-target">타겟 변수 y</span></td>
+            <td>정수(개)</td>
+            <td>0 ~ 20+개</td>
+            <td>행정동 중심 반경 1km 내 미술학원 실제 개수. 모델이 예측하는 값.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 섹션 3: X→y 입력/타겟 관계 -->
+  <div class="ds-block">
+    <div class="ds-title">3단계 — 모델 입력(X)과 예측 대상(y)</div>
+    <div class="xy-box">
+      <div class="xy-side">
+        <h4 style="color:var(--accent)">입력 피처 X (17개)</h4>
+        <div id="xy-feat-list">
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">1</div><span style="font-family:monospace;color:var(--accent)">tot_ppltn</span><span style="color:var(--muted);font-size:11px;margin-left:4px">총 인구</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">2</div><span style="font-family:monospace;color:var(--accent)">households</span><span style="color:var(--muted);font-size:11px;margin-left:4px">세대 수</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">3</div><span style="font-family:monospace;color:var(--accent)">ppltn_dnsty</span><span style="color:var(--muted);font-size:11px;margin-left:4px">인구밀도</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">4</div><span style="font-family:monospace;color:var(--accent)">avg_fmember</span><span style="color:var(--muted);font-size:11px;margin-left:4px">평균 가구원</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">5</div><span style="font-family:monospace;color:var(--accent)">avg_age</span><span style="color:var(--muted);font-size:11px;margin-left:4px">평균 연령</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">6</div><span style="font-family:monospace;color:var(--accent)">single_hh_ratio</span><span style="color:var(--muted);font-size:11px;margin-left:4px">1인가구 비율</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">7</div><span style="font-family:monospace;color:var(--accent)">non_apt_ratio</span><span style="color:var(--muted);font-size:11px;margin-left:4px">비아파트 비율</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">8</div><span style="font-family:monospace;color:var(--accent)">bila_ratio</span><span style="color:var(--muted);font-size:11px;margin-left:4px">빌라 비율</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">9</div><span style="font-family:monospace;color:var(--accent)">subway_dist_km</span><span style="color:var(--muted);font-size:11px;margin-left:4px">지하철역 거리</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">10</div><span style="font-family:monospace;color:var(--accent)">univ_dist_km</span><span style="color:var(--muted);font-size:11px;margin-left:4px">대학교 거리</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">11</div><span style="font-family:monospace;color:var(--accent)">avg_area_m2</span><span style="color:var(--muted);font-size:11px;margin-left:4px">1인당 주거면적</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">12</div><span style="font-family:monospace;color:var(--accent)">net_migration_rate</span><span style="color:var(--muted);font-size:11px;margin-left:4px">순이동률</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">13</div><span style="font-family:monospace;color:var(--accent)">officetel_ratio</span><span style="color:var(--muted);font-size:11px;margin-left:4px">오피스텔 비율</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">14</div><span style="font-family:monospace;color:var(--accent)">juv_suprt_per</span><span style="color:var(--muted);font-size:11px;margin-left:4px">유소년 부양비</span></div>
+        <div class="xy-feat-row"><div class="xy-feat-num" style="background:var(--accent)22;color:var(--accent)">15</div><span style="font-family:monospace;color:var(--accent)">corp_cnt</span><span style="color:var(--muted);font-size:11px;margin-left:4px">사업체 수</span></div>
+        </div>
+        <div style="margin-top:10px;font-size:11px;color:var(--muted);border-top:1px solid var(--border);padding-top:8px">1,031행 × 17컬럼 행렬로<br>수도권(서울·경기·인천) 모델에 입력됩니다.</div>
+      </div>
+      <div class="xy-arrow-col">→<br><span style="font-size:11px;color:var(--muted)">XGB<br>LGBM<br>RF<br>ET<br>Hurdle<br>앙상블</span><br>→</div>
+      <div class="xy-side">
+        <h4 style="color:var(--green)">예측 타겟 y (1개)</h4>
+        <div class="xy-target-num" id="xy-avg">-</div>
+        <div class="xy-note" id="xy-note">로딩 중...</div>
+        <div style="margin-top:10px;font-size:11px;color:var(--muted);border-top:1px solid var(--border);padding-top:8px"><span style="font-family:monospace;color:var(--green)">laundry_cnt</span><br>반경 1km 내 미술학원 수<br>모델이 학습하고 예측하는 유일한 값</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 섹션 4: 실제 데이터 테이블 -->
+  <div class="ds-block">
+    <div class="ds-title-row">
+      <div class="ds-title" style="margin-bottom:0">4단계 — 실제 학습 데이터 <span class="dt-count-badge" id="dt-count-label"></span></div>
+      <input class="dt-search" id="dt-search" type="text" placeholder="행정동명 검색..." oninput="filterTable(this.value)">
+    </div>
+    <div class="dt-wrap">
+      <div style="overflow-x:auto">
+        <table class="dt-table" id="dt-table">
+          <thead id="dt-thead"></thead>
+          <tbody id="dt-tbody"><tr><td colspan="19" style="text-align:center;padding:30px;color:var(--muted)">데이터 탭 클릭 시 로드됩니다</td></tr></tbody>
+        </table>
+      </div>
+      <div class="dt-pg">
+        <button class="pg-btn" id="pg-prev" onclick="tablePage(-1)" disabled>← 이전</button>
+        <span class="pg-info" id="pg-info"></span>
+        <button class="pg-btn" id="pg-next" onclick="tablePage(1)">다음 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 섹션 5: 통계 분포 -->
+  <div class="ds-block">
+    <div class="ds-title">5단계 — 데이터 분포 통계</div>
+    <div id="data-content"><div class="loading-spinner">로딩 중...</div></div>
+  </div>
+
+</div><!-- /data-tab-body -->
+</div>
+
+<!-- ════════════ TAB 4: 추론 마법사 ════════════ -->
+<div id="tab-sim" class="tab">
+  <!-- 스텝 인디케이터 -->
+  <div class="wizard-bar">
+    <div class="step-chip active" id="sc-1">① 데이터 선택</div>
+    <div class="step-arrow">›</div>
+    <div class="step-chip" id="sc-2">② 값 입력</div>
+    <div class="step-arrow">›</div>
+    <div class="step-chip" id="sc-3">③ 결과 확인</div>
+  </div>
+
+  <div class="wizard-body">
+    <!-- 왼쪽 패널 -->
+    <div class="wiz-left">
+      <div class="wiz-left-inner">
+
+        <!-- STEP 1: 방법 선택 -->
+        <div class="wiz-step active" id="ws-1">
+          <div class="step-title">어떤 데이터를 갖고 있나요?</div>
+          <div class="step-sub">보유한 데이터 유형에 맞는 방식을 선택하면 최적의 방식으로 예측합니다.</div>
+          <div class="method-cards">
+            <div class="method-card" onclick="wizardSelect('address')">
+              <div class="mc-icon">📍</div>
+              <div class="mc-body">
+                <div class="mc-title">주소 정보가 있어요</div>
+                <div class="mc-desc">특정 입지를 분석하고 싶을 때. SGIS에서 인구 통계를 자동으로 가져와 예측하고 실제 미술학원 위치도 확인합니다.</div>
+                <div class="mc-tags">
+                  <span class="mc-tag blue">자동 조회</span>
+                  <span class="mc-tag green">실제 위치 확인</span>
+                </div>
+              </div>
+            </div>
+            <div class="method-card" onclick="wizardSelect('direct')">
+              <div class="mc-icon">📊</div>
+              <div class="mc-body">
+                <div class="mc-title">인구 통계 데이터가 있어요</div>
+                <div class="mc-desc">총 인구, 세대 수, 인구밀도, 평균 가구원 수를 직접 입력해 예측합니다. 내부 데이터나 보고서 수치를 활용할 때.</div>
+                <div class="mc-tags">
+                  <span class="mc-tag blue">직접 입력</span>
+                  <span class="mc-tag purple">정밀 제어</span>
+                </div>
+              </div>
+            </div>
+            <div class="method-card" onclick="wizardSelect('scenario')">
+              <div class="mc-icon">🎛️</div>
+              <div class="mc-body">
+                <div class="mc-title">시나리오를 탐색하고 싶어요</div>
+                <div class="mc-desc">슬라이더로 각 피처 값을 조작하며 예측이 어떻게 바뀌는지 실시간으로 탐색합니다. 민감도 분석에 적합.</div>
+                <div class="mc-tags">
+                  <span class="mc-tag purple">실시간</span>
+                  <span class="mc-tag green">민감도 분석</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2a: 주소 입력 -->
+        <div class="wiz-step" id="ws-2a">
+          <button class="back-btn" onclick="wizardBack()">← 방법 다시 선택</button>
+          <div class="step-title">📍 주소 입력</div>
+          <div class="step-sub">SGIS에서 인구 통계를 자동으로 가져와 예측합니다.</div>
+          <div class="feat-input-group">
+            <label>주소<span style="font-weight:400;color:var(--muted)">도로명 또는 지번 주소</span></label>
+            <input type="text" id="sim-addr" placeholder="예) 서울특별시 마포구 합정동"
+                   onkeydown="if(event.key==='Enter')wizardRunAddress()"
+                   style="width:100%;padding:9px 12px;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;color:var(--text);font-size:13px;outline:none">
+            <div class="fi-hint">시/군/구 + 읍/면/동 형식으로 입력하면 정확도가 높습니다.</div>
+          </div>
+          <button class="run-btn" onclick="wizardRunAddress()" id="btn-run-addr">예측하기</button>
+        </div>
+
+        <!-- STEP 2b: 직접 입력 (동적 피처 토글) -->
+        <div class="wiz-step" id="ws-2b">
+          <button class="back-btn" onclick="wizardBack()">← 방법 다시 선택</button>
+          <div class="step-title">📊 인구 통계 직접 입력</div>
+          <div class="step-sub">피처를 켜고 끄며 값을 입력하세요. 꺼진 피처는 학습 평균값으로 대체됩니다.</div>
+          <div id="direct-feat-list">
+            <div class="loading-spinner" style="padding:20px">피처 로딩 중...</div>
+          </div>
+          <button class="run-btn" onclick="wizardRunDirect()" id="btn-run-direct" style="margin-top:8px">예측하기</button>
+        </div>
+
+        <!-- STEP 2c: 시나리오 슬라이더 (동적 피처 토글) -->
+        <div class="wiz-step" id="ws-2c">
+          <button class="back-btn" onclick="wizardBack()">← 방법 다시 선택</button>
+          <div class="step-title">🎛️ 시나리오 탐색</div>
+          <div class="step-sub">슬라이더를 움직이면 실시간으로 예측이 갱신됩니다. 체크 해제 = 평균값 고정.</div>
+          <div id="scenario-feat-list">
+            <div class="loading-spinner" style="padding:20px">피처 로딩 중...</div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin:12px 0 8px;font-weight:600">피처 민감도 (+10% 변화 시)</div>
+          <div class="sensitivity" id="sens-grid"></div>
+          <button class="run-btn" onclick="runScenario()" id="btn-run-scenario" style="margin-top:12px">▶ 예측 실행</button>
+          <div style="font-size:12px;color:var(--muted);margin:16px 0 8px;font-weight:600">피처 제거 영향 (전체 R²/MAE)</div>
+          <div id="ablation-box" class="ablation-box">
+            <div class="abl-row">
+              <span class="abl-label">R²</span>
+              <span class="abl-val" id="abl-r2">—</span>
+              <span class="abl-diff" id="abl-r2-diff"></span>
+            </div>
+            <div class="abl-row">
+              <span class="abl-label">MAE</span>
+              <span class="abl-val" id="abl-mae">—</span>
+              <span class="abl-diff" id="abl-mae-diff"></span>
+            </div>
+            <div style="font-size:10px;color:var(--muted);margin-top:6px">기준값 = 정직한 OOF 성능(R²=0.762). 비활성화된 피처를 평균값으로 대체해 전체 1,031개 수도권 행정동을 재평가한 in-sample 저하폭(Δ)을 기준값에 반영한 추정치입니다.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 오른쪽 결과 패널 -->
+    <div class="wiz-right" id="wiz-right-panel" style="position:relative">
+      <div id="wiz-loading" style="display:none;position:absolute;inset:0;background:rgba(255,255,255,.75);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:13px;color:var(--muted)">
+        <div class="spin-ring"></div>
+        연산 중...
+      </div>
+      <div class="result-empty" id="wiz-empty">
+        <div class="re-icon">🔮</div>
+        왼쪽에서 데이터 유형을 선택하고<br>값을 입력하면 예측 결과가 여기에 표시됩니다.
+      </div>
+      <div id="wiz-result-body" style="display:none">
+        <div id="wiz-method-badge" class="method-badge"></div>
+        <div class="sim-result-box">
+          <div class="srn" id="wiz-pred-num">-</div>
+          <div class="srl">AI 예측 미술학원 수 (반경 1km)</div>
+          <div class="srb" id="wiz-pred-sub"></div>
+        </div>
+        <div class="feat-result-card" id="wiz-shap-card" style="display:none">
+          <h4>예측 근거 분석 (SHAP 기여도)</h4>
+          <div id="wiz-shap-summary" style="font-size:11px;color:var(--muted);margin-bottom:10px"></div>
+          <div style="position:relative;height:300px"><canvas id="wiz-shap-chart"></canvas></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:8px">
+            <span style="color:#ef4444">■</span> 빨강 = 수요 증가 요인 &nbsp;
+            <span style="color:#3b82f6">■</span> 파랑 = 수요 감소 요인 &nbsp;|&nbsp;
+            기준값(전국 평균) + 기여도 합 = 예측값
+          </div>
+        </div>
+        <div class="feat-result-card" id="wiz-similar-card" style="display:none">
+          <h4>유사 지점 비교 (상권 프로파일 기준)</h4>
+          <div id="wiz-similar-type" style="display:none;font-size:12px;font-weight:700;color:#6d28d9;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:8px 10px;margin-bottom:8px"></div>
+          <div id="wiz-similar-verdict" style="font-size:12px;font-weight:700;padding:8px 10px;border-radius:8px;margin-bottom:10px"></div>
+          <div id="wiz-similar-list"></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:8px">
+            물리적 거리가 아닌 <b>상권 구조(인구·1인가구·고시원 등)</b>가 닮은 행정동입니다. 유사도는 피처 중요도 가중.
+          </div>
+        </div>
+        <div class="feat-result-card" id="wiz-feat-card" style="display:none">
+          <h4>사용된 피처값</h4>
+          <div id="wiz-feat-bars"></div>
+        </div>
+        <div id="wiz-actual-card" style="display:none">
+          <div class="feat-result-card">
+            <h4>실제 미술학원 (반경 1km 조회)</h4>
+            <div id="wiz-laundry-list" class="laundry-list"></div>
+          </div>
+        </div>
+        <div class="chart-panel" id="wiz-chart-1" style="display:none">
+          <h3>인구 변화에 따른 예측 추이</h3>
+          <div style="position:relative;height:220px"><canvas id="sim-line-chart"></canvas></div>
+        </div>
+        <div class="chart-panel" id="wiz-chart-2" style="display:none">
+          <h3>인구밀도 변화에 따른 예측 추이</h3>
+          <div style="position:relative;height:220px"><canvas id="sim-line-chart2"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+// 전역 상태
+// ════════════════════════════════════════════════
+let map, circleLayer, laundryMarkersGroup, districtLayer;
+let metricsData = null;
+let chartsInitialized = {train:false, data:false, sim:false};
+let simLineChart=null, simLineChart2=null;
+let shapChart=null;
+let districtOverlayOn = false;
+let districtDataCache = null;
+let hotspotLayer = null, hotspotOn = false, hotspotCache = null;
+let housingLayer = null, housingOn = false, housingCache = null;
+let facilityMarkersGroup = null;   // 주소 반경 시설 마커
+let nationFacilityLayer  = null;   // 전국 분포 시설 마커
+let aptMarkersGroup      = null;   // 주소 반경 아파트 단지 마커
+let aptOn = false;                 // 아파트 단지 표시 토글
+let simMethod = null; // 'address' | 'direct' | 'scenario'
+
+// ── 타겟 연령층 → 교육시설 종류 매핑 (지도 마커) ──
+const FACILITY_KINDS = {
+  kinder:  {label:'유치원',   color:'#f59e0b', emoji:'🧸'},
+  daycare: {label:'어린이집', color:'#fb923c', emoji:'👶'},
+  elem:    {label:'초등학교', color:'#0ea5e9', emoji:'🎒'},
+  mid:     {label:'중학교',   color:'#8b5cf6', emoji:'📐'},
+  high:    {label:'고등학교', color:'#ec4899', emoji:'📚'},
+};
+const SEG_TO_KINDS = {유아:['kinder','daycare'], 초등:['elem'], 중등:['mid'], 고등:['high'], 성인:[]};
+function selectedFacilityKinds() {
+  const set = new Set();
+  getSelectedSegments().forEach(s => (SEG_TO_KINDS[s]||[]).forEach(k => set.add(k)));
+  return [...set];
+}
+function updateFacilityLegend(counts) {
+  // counts: {kind: shownCount} — 없으면 숨김
+  const el = document.getElementById('facility-legend');
+  const kinds = Object.keys(counts||{});
+  if (!kinds.length) { el.style.display='none'; el.innerHTML=''; return; }
+  el.style.display='flex';
+  el.innerHTML = kinds.map(k=>{
+    const c = FACILITY_KINDS[k]; if(!c) return '';
+    return `<span style="display:inline-flex;align-items:center;gap:3px"><span style="width:9px;height:9px;border-radius:50%;background:${c.color};display:inline-block"></span>${c.emoji}${c.label} ${counts[k]}</span>`;
+  }).join('');
+}
+
+// 이모지 배지 마커 (색 원만으론 구분이 어려워 이모지로 종류를 즉시 식별)
+function emojiMarker(latlng, emoji, color, title) {
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="width:22px;height:22px;border-radius:50%;background:${color};border:2px solid #fff;`
+        + `box-shadow:0 1px 4px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;`
+        + `font-size:12px;line-height:1">${emoji}</div>`,
+    iconSize: [22, 22], iconAnchor: [11, 11],
+  });
+  return L.marker(latlng, {icon, title: title || ''});
+}
+
+// 선택 세그먼트의 시설을 group 레이어에 그림. lat/lon 주면 반경, 없으면 전국.
+// useIcons=true면 이모지 배지(반경·소수), false면 색 원(전국·다수, 경량).
+async function drawFacilities(lat, lon, group, radiusKm, limit, useIcons) {
+  if (!group) return;
+  group.clearLayers();
+  const kinds = selectedFacilityKinds();
+  if (!kinds.length) { updateFacilityLegend(null); return; }
+  const q = new URLSearchParams({kinds: kinds.join(',')});
+  if (lat!=null && lon!=null) { q.set('lon',lon); q.set('lat',lat); q.set('radius_km', radiusKm||1); }
+  if (limit!=null) q.set('limit', limit);
+  let data;
+  try { data = await fetch('/api/facilities?'+q.toString()).then(r=>r.json()); }
+  catch(e){ console.warn('facilities 오류:', e); return; }
+  const shown = {};
+  kinds.forEach(k=>{
+    const cfg = FACILITY_KINDS[k], info = data[k];
+    if(!cfg || !info) return;
+    (info.points||[]).forEach(([x,y])=>{
+      if (useIcons) {
+        emojiMarker([y,x], cfg.emoji, cfg.color, cfg.label)
+          .addTo(group).bindPopup(`<b style="color:${cfg.color}">${cfg.emoji} ${cfg.label}</b>`);
+      } else {
+        L.circleMarker([y,x],{radius:4, color:'#fff', weight:1, fillColor:cfg.color, fillOpacity:0.9})
+          .addTo(group).bindPopup(`<b style="color:${cfg.color}">${cfg.emoji} ${cfg.label}</b>`);
+      }
+    });
+    if(info.total) shown[k] = info.truncated ? `${info.shown}/${info.total}` : info.total;
+  });
+  updateFacilityLegend(shown);
+}
+
+// 분석 지점 반경 내 아파트 단지 마커 (VWorld 실시간)
+async function drawApartments(lat, lon) {
+  if (!aptMarkersGroup) return;
+  aptMarkersGroup.clearLayers();
+  const el = document.getElementById('apt-legend');
+  if (!aptOn || lat==null || lon==null) { if(el) el.style.display='none'; return; }
+  let data;
+  try { data = await fetch(`/api/apartments?lon=${lon}&lat=${lat}&radius_km=1`).then(r=>r.json()); }
+  catch(e){ console.warn('apartments 오류:', e); return; }
+  (data.points||[]).forEach(p=>{
+    emojiMarker([p.lat,p.lon], '🏢', '#2563eb', p.name)
+      .addTo(aptMarkersGroup).bindPopup(`<b style="color:#2563eb">🏢 ${p.name||'아파트'}</b>`);
+  });
+  if(el){ el.style.display='flex'; el.innerHTML =
+    `<span style="display:inline-flex;align-items:center;gap:3px"><span style="width:9px;height:9px;border-radius:50%;background:#2563eb;display:inline-block"></span>🏢 아파트 단지 ${data.total||0}</span>`; }
+}
+function toggleApartments() {
+  aptOn = !aptOn;
+  const btn = document.getElementById('btn-apt');
+  btn.classList.toggle('on', aptOn);
+  btn.textContent = aptOn ? '🏢 아파트 숨기기' : '🏢 아파트 단지';
+  if (circleLayer) {
+    const c = circleLayer.getLatLng();
+    drawApartments(c.lat, c.lng);
+  } else if (!aptOn && aptMarkersGroup) {
+    aptMarkersGroup.clearLayers();
+    document.getElementById('apt-legend').style.display = 'none';
+  }
+}
+
+// ── 피처 출처 구분 (GIS 추론 = 보라, 순수 API 수신 = 검정) ──
+const GIS_FEATS = new Set([
+  'subway_dist_km','univ_dist_km',
+  'nbr_ppltn_dnsty','nbr_single_hh_ratio','nbr_bila_ratio','nbr_non_apt_ratio',
+  'nbr_avg_age','nbr_avg_area_m2','nbr_officetel_ratio','nbr_corp_cnt','nbr_academy_cnt','nbr_cnt',
+  'dist_to_center','pop_within_3km','pop_within_5km',
+  'dist_to_gosiwon','gosiwon_2km','academy_cnt','school_cnt']);
+const GIS_LABELS = {
+  nbr_ppltn_dnsty:'이웃 인구밀도',nbr_single_hh_ratio:'이웃 1인가구 비율',
+  nbr_bila_ratio:'이웃 빌라·다세대 비율',nbr_non_apt_ratio:'이웃 비주택거처 비율',
+  nbr_avg_age:'이웃 평균 연령',nbr_avg_area_m2:'이웃 주거 전용면적',
+  nbr_officetel_ratio:'이웃 오피스텔 비율',nbr_corp_cnt:'이웃 사업체 수',
+  nbr_cnt:'인접 행정동 수',nbr_academy_cnt:'이웃 동 학원밀도',dist_to_center:'권역중심 거리',
+  pop_within_3km:'3km 인구 도달권',pop_within_5km:'5km 인구 도달권',
+  dist_to_gosiwon:'고시원 거리',gosiwon_2km:'2km 고시원 수',
+  academy_cnt:'주변 학원 수',school_cnt:'주변 초등학교 수'};
+const GIS_PURPLE = '#7c3aed';            // GIS 추론 글씨색
+const FEAT_BLACK = '#1e293b';            // 순수 API 글씨색
+const isGis     = k => GIS_FEATS.has(k);
+const featColor = k => isGis(k) ? GIS_PURPLE : FEAT_BLACK;
+const featLbl   = (k, m) => (m && m[k]) || GIS_LABELS[k] || k;
+
+// ── 탭 전환 ─────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='train' && !chartsInitialized.train) initTrainTab();
+  if(name==='data'  && !chartsInitialized.data)  initDataTab();
+  if(name==='sim'   && !chartsInitialized.sim)   initSimTab();
+  if(name==='map') setTimeout(()=>map && map.invalidateSize(),50);
+}
+
+// ════════════════════════════════════════════════
+// TAB 1: 지도 분석
+// ════════════════════════════════════════════════
+window.addEventListener('load',()=>{
+  map = L.map('leaflet-map',{zoomControl:true}).setView([37.5665,126.978],12);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+    attribution:'&copy;OpenStreetMap &copy;CARTO'
+  }).addTo(map);
+  laundryMarkersGroup = L.layerGroup().addTo(map);
+  facilityMarkersGroup = L.layerGroup().addTo(map);
+  aptMarkersGroup = L.layerGroup().addTo(map);
+});
+
+function getSelectedSegments() {
+  return Array.from(document.querySelectorAll('.seg-cb:checked')).map(c=>c.value);
+}
+
+// 결과가 이미 떠 있으면 타겟층 변경 시 자동 재분석 (반경 시설 마커도 함께 갱신)
+function segChanged() {
+  const addr = document.getElementById('addr').value.trim();
+  const hasResult = !document.querySelector('#map-result .r-empty');
+  if (addr && hasResult) doPredict();
+  else if (facilityMarkersGroup) facilityMarkersGroup.clearLayers();   // 결과 없으면 반경 마커 제거
+  // 전국 분포 오버레이가 켜져 있으면 전국 시설도 다시 그림
+  if (districtOverlayOn && nationFacilityLayer) {
+    drawFacilities(null, null, nationFacilityLayer, null, 2500);
+  } else if (!(addr && hasResult)) {
+    updateFacilityLegend(null);
+  }
+}
+
+async function doPredict() {
+  const addr = document.getElementById('addr').value.trim();
+  if(!addr) return;
+  document.getElementById('map-result').innerHTML='<div class="r-empty">분석 중...</div>';
+  try {
+    const segs = getSelectedSegments();
+    const segQ = segs.length ? '&segments='+encodeURIComponent(segs.join(',')) : '';
+    const res = await fetch('/predict?address='+encodeURIComponent(addr)+segQ);
+    const d = await res.json();
+    if(!res.ok){document.getElementById('map-result').innerHTML=`<div class="err-msg">${d.detail||'오류'}</div>`;return;}
+    renderMapResult(d);
+  } catch(e){document.getElementById('map-result').innerHTML=`<div class="err-msg">${e.message}</div>`;}
+}
+
+function renderMapResult(d) {
+  const {lon,lat,adm_nm,predicted,actual,features,laundry_locations=[]} = d;
+  if(circleLayer) map.removeLayer(circleLayer);
+  laundryMarkersGroup.clearLayers();
+
+  circleLayer = L.circle([lat,lon],{radius:1000,color:'#4f8ef7',weight:1.5,fillOpacity:.07}).addTo(map);
+  L.marker([lat,lon]).addTo(laundryMarkersGroup)
+    .bindPopup(`<b style="font-size:13px">${adm_nm}</b><br>예측: <b style="color:#4f8ef7">${predicted}개</b> | 실제: <b style="color:#22c55e">${actual}개</b>`)
+    .openPopup();
+
+  // 실제 미술학원 마커 (초록)
+  const laundryIcon = L.divIcon({
+    className:'',
+    html:'<div style="width:12px;height:12px;background:#22c55e;border:2px solid #fff;border-radius:50%;box-shadow:0 0 6px rgba(34,197,94,.6)"></div>',
+    iconSize:[12,12], iconAnchor:[6,6]
+  });
+  laundry_locations.forEach(loc=>{
+    if(loc.lat && loc.lon) {
+      L.marker([loc.lat,loc.lon],{icon:laundryIcon})
+        .addTo(laundryMarkersGroup)
+        .bindPopup(`<b style="color:#22c55e">${loc.name||'미술학원'}</b><br><span style="font-size:11px;color:#888">${loc.addr||''}</span>`);
+    }
+  });
+
+  map.setView([lat,lon],15);
+
+  // 선택한 타겟 연령층 대응 교육시설 마커 (반경 1km, 이모지 배지)
+  drawFacilities(lat, lon, facilityMarkersGroup, 1.0, 0, true);
+  // 아파트 단지 마커 (토글 켜져 있으면)
+  drawApartments(lat, lon);
+
+  const featureMax = {tot_ppltn:60000,households:25000,ppltn_dnsty:80000,avg_fmember:4.5,avg_age:70,single_hh_ratio:1};
+  const featureLbl = {
+    tot_ppltn:'총 인구',households:'세대 수',ppltn_dnsty:'인구밀도',
+    avg_fmember:'평균 가구원',avg_age:'평균 연령',single_hh_ratio:'1인가구 비율',
+    non_apt_ratio:'비아파트 비율',bila_ratio:'빌라 비율',
+    subway_dist_km:'지하철역 거리',univ_dist_km:'대학교 거리',
+    net_migration_rate:'순이동률',avg_area_m2:'1인당 주거면적',
+    officetel_ratio:'오피스텔 비율',juv_suprt_per:'유소년 부양비',corp_cnt:'사업체 수',
+    urban_single_idx:'도심 1인 지수',young_single_idx:'청년 1인 지수',hh_demand:'1인세대 수요'
+  };
+  const featureUnit= {
+    tot_ppltn:'명',households:'세대',ppltn_dnsty:'명/km²',
+    avg_fmember:'명',avg_age:'세',single_hh_ratio:'',
+    non_apt_ratio:'',bila_ratio:'',
+    subway_dist_km:'km',univ_dist_km:'km',
+    net_migration_rate:'%',avg_area_m2:'㎡',monthly_rent_ratio:'',
+    officetel_ratio:'',juv_suprt_per:'',corp_cnt:'개',
+    urban_single_idx:'',young_single_idx:'',hh_demand:''
+  };
+
+  const laundryHtml = laundry_locations.length > 0
+    ? laundry_locations.map(l=>`<div class="laundry-item"><div class="li-name">🎨 ${l.name||'미술학원'}</div><div class="li-addr">${l.addr||''}</div></div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted);padding:4px 0">반경 1km 내 미술학원 없음</div>';
+
+  // 진입 기회 판정 카드 (또래 보정 + 확신도 + 시장규모)
+  const op = d.opportunity;
+  const gradeColor = op ? ({green:'#16a34a',yellow:'#d97706',red:'#dc2626'}[op.grade]||'#64748b') : '#64748b';
+  const oppHtml = op ? `
+    <div class="r-card" style="border-left:4px solid ${gradeColor}">
+      <h4>이 자리, 들어가도 될까요?</h4>
+      <div style="display:flex;align-items:center;gap:12px;margin:6px 0 10px">
+        <div style="font-size:34px;line-height:1">${op.emoji}</div>
+        <div>
+          <div style="font-weight:800;font-size:15px;color:${gradeColor}">${op.label}</div>
+          <div style="font-size:12px;color:var(--muted)">기회 점수 <b style="color:var(--text)">${op.score}</b>/100 · 비슷한 동네 평균 ${op.peer_avg==null?'—':op.peer_avg+'개'} · 신뢰도 ${Math.round(op.confidence*100)}%</div>
+        </div>
+      </div>
+      <ul style="margin:0;padding-left:16px;font-size:11.5px;color:var(--muted);line-height:1.7">
+        ${op.reasons.map(r=>`<li>${r}</li>`).join('')}
+      </ul>
+    </div>` : '';
+
+  // 세그먼트(연령대) 수요 카드 — 선택한 타겟층 기준 수요·기회 재계산
+  const sg = d.segment;
+  const sgColor = sg ? ({green:'#16a34a',yellow:'#d97706',red:'#dc2626'}[sg.grade]||'#64748b') : '#64748b';
+  let segHtml = '';
+  if (sg) {
+    const segName = {유아:'🧸유아',초등:'🎒초등',중등:'📐중등',고등:'📚고등',성인:'🧑성인'};
+    const selTxt = sg.selected.map(s=>segName[s]||s).join(' + ');
+    const bars = sg.per_segment.map(p=>{
+      const on = sg.selected.includes(p.seg);
+      const pct = p.pct==null?0:p.pct;
+      return `<div class="feat-bar" style="opacity:${on?1:.4}">
+        <div class="name" style="color:${on?sgColor:'var(--muted)'};font-weight:${on?700:400}">${p.emoji}${p.label}${on?' ✓':''}</div>
+        <div class="track"><div class="fill" style="width:${pct}%;background:${on?sgColor:'#94a3b8'}"></div></div>
+        <div class="fval">${p.pct==null?'—':'수요 '+p.pct+'점'}</div>
+      </div>`;
+    }).join('');
+    segHtml = `
+    <div class="r-card" style="border-left:4px solid ${sgColor}">
+      <h4>🎯 고른 연령층 분석 — ${selTxt}</h4>
+      <div style="display:flex;align-items:center;gap:12px;margin:6px 0 10px">
+        <div style="font-size:34px;line-height:1">${sg.emoji}</div>
+        <div>
+          <div style="font-weight:800;font-size:15px;color:${sgColor}">${sg.label}</div>
+          <div style="font-size:12px;color:var(--muted)">이 또래 수요 <b style="color:var(--text)">${sg.demand_index}점</b>${sg.peer_avg!=null?` · 비슷한 동네 평균 <b style="color:var(--text)">${sg.peer_avg}개</b> vs 여기 <b style="color:var(--text)">${sg.actual}개</b>`:''}</div>
+        </div>
+      </div>
+      <div style="font-size:10.5px;color:var(--muted);background:var(--surface2);padding:6px 9px;border-radius:6px;margin-bottom:8px">
+        💡 <b>수요 점수</b> = 이 동네에 그 또래(잠재 손님)가 얼마나 많은지를 수도권 100점 만점 순위로 본 거예요. 높을수록 손님 많음.
+      </div>
+      ${bars}
+      <ul style="margin:8px 0 0;padding-left:16px;font-size:11.5px;color:var(--muted);line-height:1.7">
+        ${sg.reasons.map(r=>`<li>${r}</li>`).join('')}
+      </ul>
+    </div>`;
+  } else {
+    segHtml = `<div class="r-card" style="border-left:4px solid #94a3b8">
+      <h4>🎯 고른 연령층 분석</h4>
+      <div style="font-size:12px;color:var(--muted)">위에서 <b>타겟 연령층</b>을 고르면(여러 개 가능), 그 또래 기준으로 이 자리를 다시 봐드려요.</div>
+    </div>`;
+  }
+
+  // 지역 시장정보 카드 (NEIS 미술학원 수강료 — 가격/소득 수준)
+  const mk = d.market_info;
+  const mkColor = mk ? ({'높음':'#7c3aed','중간':'#0891b2','낮음':'#64748b'}[mk.level]||'#64748b') : '#64748b';
+  const mkDesc = mk ? ({'높음':'소득·가격대 높음 — 프리미엄 포지셔닝 가능',
+                        '중간':'소득·가격대 중간 — 표준 가격대',
+                        '낮음':'소득·가격대 낮음 — 가성비 전략 적합'}[mk.level]||'') : '';
+  const mkRank = mk ? (mk.percentile>=70?'비싼 편':mk.percentile>=40?'중간 정도':'저렴한 편') : '';
+  // 교습소(소규모·동네) vs 학원(대형) 구성 — 시장 유형 신호
+  const gr = mk ? mk.gyoseupso_ratio : null;
+  const grTxt = gr==null ? '' :
+    (gr>=0.55 ? `동네 교습소 중심 (소규모·유아/초등형)`
+     : gr<=0.40 ? `대형 학원 중심 (입시/성인형)`
+     : `교습소·학원 혼합형`);
+  const grBar = gr==null ? '' : `
+      <div style="margin-top:8px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:3px">
+          <span>교습소 ${mk.gyoseupso_cnt}</span><span>학원 ${mk.hagwon_cnt}</span></div>
+        <div style="display:flex;height:8px;border-radius:4px;overflow:hidden">
+          <div style="width:${Math.round(gr*100)}%;background:#0891b2"></div>
+          <div style="width:${Math.round((1-gr)*100)}%;background:#7c3aed"></div>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:4px">${grTxt}</div>
+      </div>`;
+  const mktHtml = mk ? `
+    <div class="r-card" style="border-left:4px solid ${mkColor}">
+      <h4>📊 지역 시장정보 (${mk.sigungu})</h4>
+      <div class="compare-row">
+        <div class="compare-box"><div class="label">평균 수강료</div><div class="val" style="color:${mkColor}">${(mk.tuition_median/10000).toFixed(0)}<span style="font-size:12px">만원</span></div></div>
+        <div class="compare-box"><div class="label">수도권 가격</div><div class="val" style="color:${mkColor};font-size:20px">${mkRank}</div></div>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:8px">시군구 내 미술학원 ${mk.academy_cnt}개 · ${mkDesc}</div>
+      ${grBar}
+    </div>` : '';
+
+  document.getElementById('map-result').innerHTML=`
+    ${d.ood_warning ? `<div class="err-msg" style="background:#fffbeb;border-color:#d97706;color:#92400e;margin-bottom:10px">⚠️ ${d.ood_warning}</div>` : ''}
+    <div class="r-card">
+      <h4>위치</h4>
+      <div class="stat-row"><span class="stat-label">${adm_nm||d.address}</span>
+        <span class="stat-val" style="font-size:11px;color:var(--muted)">${lat.toFixed(4)}, ${lon.toFixed(4)}</span></div>
+    </div>
+    <div class="r-card">
+      <h4>반경 1km 미술학원</h4>
+      <div class="compare-row">
+        <div class="compare-box"><div class="label">AI 예측</div><div class="val pred">${predicted}</div></div>
+        <div class="compare-box"><div class="label">실제 조회</div><div class="val actual">${actual}</div></div>
+      </div>
+    </div>
+    ${oppHtml}
+    ${segHtml}
+    ${mktHtml}
+    <div class="r-card">
+      <h4>실제 미술학원 위치 (${laundry_locations.length}개)</h4>
+      <div class="laundry-list">${laundryHtml}</div>
+    </div>
+    <div class="r-card">
+      <h4>행정동 특성 피처</h4>
+      ${Object.entries(features).map(([k,v])=>{
+        const pct = Math.min(100, v / (featureMax[k]||1) * 100);
+        const fv  = (k==='avg_fmember'||k==='avg_age') ? v.toFixed(2)
+                  : k==='single_hh_ratio' ? (v*100).toFixed(1)+'%'
+                  : v.toLocaleString();
+        return `<div class="feat-bar">
+          <div class="name" style="color:${featColor(k)}">${featLbl(k, featureLbl)}</div>
+          <div class="track"><div class="fill" style="width:${pct}%"></div></div>
+          <div class="fval">${fv}${k==='single_hh_ratio'?'':featureUnit[k]||''}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+// 전국 분포 오버레이 토글
+async function toggleDistrictOverlay() {
+  const btn = document.getElementById('btn-overlay');
+  if(districtOverlayOn) {
+    if(districtLayer) map.removeLayer(districtLayer);
+    if(nationFacilityLayer){ map.removeLayer(nationFacilityLayer); nationFacilityLayer=null; }
+    districtOverlayOn = false;
+    btn.classList.remove('on');
+    btn.textContent = '🗺️ 전국 분포 보기';
+    document.getElementById('overlay-legend').style.display='none';
+    // 주소 분석 결과가 떠 있으면 반경 시설 범례 복원, 아니면 시설 범례 숨김
+    const hasResult = !document.querySelector('#map-result .r-empty');
+    if(hasResult && circleLayer){
+      const c = circleLayer.getLatLng();
+      drawFacilities(c.lat, c.lng, facilityMarkersGroup, 1.0, 0, true);
+    } else { updateFacilityLegend(null); }
+    return;
+  }
+  btn.textContent = '로딩 중...';
+  try {
+    if(!districtDataCache) {
+      const res = await fetch('/api/dong_map');
+      districtDataCache = await res.json();
+    }
+    const maxCnt = Math.max(...districtDataCache.map(d=>d.laundry_cnt||0), 1);
+    districtLayer = L.layerGroup();
+    districtDataCache.forEach(d=>{
+      if(!d.lat||!d.lon) return;
+      const cnt = d.laundry_cnt||0;
+      const r = cnt===0 ? 3 : 3 + Math.sqrt(cnt/maxCnt)*14;
+      const color = cnt===0 ? '#2d3250' : cnt<=2 ? '#f59e0b' : cnt<=5 ? '#f97316' : '#ef4444';
+      L.circleMarker([d.lat,d.lon],{
+        radius:r, color:color, weight:1, fillColor:color, fillOpacity:0.6
+      }).addTo(districtLayer).bindPopup(`<b>${d.adm_nm||''}</b><br>미술학원 ${cnt}개`);
+    });
+    districtLayer.addTo(map);
+    // 선택한 타겟 연령층 대응 전국 학교/시설 오버레이 (경량화 위해 종류당 최대 2500개 다운샘플)
+    if(nationFacilityLayer) map.removeLayer(nationFacilityLayer);
+    nationFacilityLayer = L.layerGroup().addTo(map);
+    await drawFacilities(null, null, nationFacilityLayer, null, 2500, false);
+    districtOverlayOn = true;
+    btn.classList.add('on');
+    btn.textContent = '🗺️ 전국 분포 숨기기';
+    document.getElementById('overlay-legend').style.display='block';
+  } catch(e) {
+    btn.textContent = '🗺️ 전국 분포 보기';
+    console.error(e);
+  }
+}
+
+// 핫스팟(LISA) 오버레이 토글
+async function toggleHotspotOverlay() {
+  const btn = document.getElementById('btn-hotspot');
+  if(hotspotOn) {
+    if(hotspotLayer) map.removeLayer(hotspotLayer);
+    hotspotOn = false;
+    btn.classList.remove('on');
+    btn.textContent = '🔥 밀집·공백 지도';
+    document.getElementById('hotspot-legend').style.display='none';
+    return;
+  }
+  btn.textContent = '로딩 중...';
+  try {
+    if(!hotspotCache) {
+      const res = await fetch('/api/hotspot');
+      hotspotCache = await res.json();
+    }
+    const COLOR = {HH:'#dc2626', LL:'#475569', HL:'#f59e0b', LH:'#9333ea'};
+    const CATNAME = {HH:'밀집 지역', LL:'희박 지역', HL:'나홀로 많음', LH:'나홀로 적음(틈새)'};
+    hotspotLayer = L.layerGroup();
+    hotspotCache.points.forEach(d=>{
+      if(!d.lat||!d.lon) return;
+      const c = COLOR[d.cat] || '#888';
+      L.circleMarker([d.lat,d.lon],{
+        radius: d.cat==='HH'?7:5, color:c, weight:1, fillColor:c, fillOpacity:0.7
+      }).addTo(hotspotLayer).bindPopup(
+        `<b>${d.adm_nm||''}</b><br><b style="color:${c}">${CATNAME[d.cat]||d.cat}</b><br>`+
+        `반경 내 미술학원 ${d.laundry_cnt}개`);
+    });
+    hotspotLayer.addTo(map);
+    hotspotOn = true;
+    btn.classList.add('on');
+    btn.textContent = '🔥 지도 숨기기';
+    const cc = hotspotCache.counts||{};
+    document.getElementById('hotspot-summary').textContent =
+      `미술학원은 특정 지역에 강하게 몰려 분포해요 (쏠림도 ${hotspotCache.global_moran_i}) · `+
+      `밀집 ${cc.HH||0}곳 · 희박 ${cc.LL||0}곳 · 틈새/특이 ${(cc.HL||0)+(cc.LH||0)}곳`;
+    document.getElementById('hotspot-legend').style.display='block';
+  } catch(e) {
+    btn.textContent = '🔥 밀집·공백 지도';
+    console.error(e);
+  }
+}
+
+// 주택유형(빌라·다세대) 밀집 오버레이 토글
+async function toggleHousingOverlay() {
+  const btn = document.getElementById('btn-housing');
+  if(housingOn) {
+    if(housingLayer) map.removeLayer(housingLayer);
+    housingOn = false;
+    btn.classList.remove('on');
+    btn.textContent = '🏘️ 주택유형 밀집';
+    document.getElementById('housing-legend').style.display='none';
+    return;
+  }
+  btn.textContent = '로딩 중...';
+  try {
+    if(!housingCache) {
+      const res = await fetch('/api/housing_map');
+      housingCache = await res.json();
+    }
+    housingLayer = L.layerGroup();
+    housingCache.forEach(d=>{
+      if(d.lat==null || d.lon==null || d.bila_ratio==null) return;
+      const v = d.bila_ratio;   // 빌라·다세대 비율 0~1
+      const color = v>=0.5 ? '#7c2d12' : v>=0.35 ? '#c2410c' : v>=0.2 ? '#f97316' : '#fdba74';
+      const r = 4 + v*14;
+      L.circleMarker([d.lat,d.lon],{
+        radius:r, color:color, weight:1, fillColor:color, fillOpacity:0.55
+      }).addTo(housingLayer).bindPopup(
+        `<b>${d.adm_nm||''}</b><br>빌라·다세대 <b style="color:${color}">${Math.round(v*100)}%</b>`+
+        `<br>비아파트 ${d.non_apt_ratio!=null?Math.round(d.non_apt_ratio*100)+'%':'—'}`);
+    });
+    housingLayer.addTo(map);
+    housingOn = true;
+    btn.classList.add('on');
+    btn.textContent = '🏘️ 밀집 숨기기';
+    document.getElementById('housing-legend').style.display='block';
+  } catch(e) {
+    btn.textContent = '🏘️ 주택유형 밀집';
+    console.error(e);
+  }
+}
+
+// ════════════════════════════════════════════════
+// TAB 2: AI 학습 결과
+// ════════════════════════════════════════════════
+async function initTrainTab() {
+  chartsInitialized.train = true;
+  try {
+    const res = await fetch('/api/metrics');
+    metricsData = await res.json();
+    renderTrainTab(metricsData);
+  } catch(e) {
+    document.getElementById('train-content').innerHTML=`<div class="err-msg">메트릭 로드 실패: ${e.message}</div>`;
+  }
+}
+
+function r2Color(r2) {
+  if(r2>=0.8) return 'var(--green)';
+  if(r2>=0.5) return 'var(--orange)';
+  return 'var(--red)';
+}
+
+function renderTrainTab(m) {
+  const models = m.models || {};
+  const fi = m.feature_importance || {};
+  const scatter = m.scatter || [];
+  const foldData = {};
+  ['XGBoost','LightGBM','RandomForest','ExtraTrees','Hurdle'].forEach(mn=>{
+    foldData[mn] = (models[mn]?.folds||[]);
+  });
+  const ens = models['Ensemble'] || {};
+  const modelNames = ['XGBoost','LightGBM','RandomForest','ExtraTrees','Hurdle'];
+  const featureLbl = {
+    tot_ppltn:'총 인구',households:'세대 수',ppltn_dnsty:'인구밀도',
+    avg_fmember:'평균 가구원',avg_age:'평균 연령',single_hh_ratio:'1인가구 비율',
+    non_apt_ratio:'비아파트 비율',bila_ratio:'빌라 비율',
+    subway_dist_km:'지하철역 거리',univ_dist_km:'대학교 거리',
+    net_migration_rate:'순이동률',avg_area_m2:'1인당 주거면적',
+    officetel_ratio:'오피스텔 비율',juv_suprt_per:'유소년 부양비',corp_cnt:'사업체 수',
+    urban_single_idx:'도심 1인 지수',young_single_idx:'청년 1인 지수',hh_demand:'1인세대 수요'
+  };
+
+  document.getElementById('train-content').innerHTML = `
+    <div class="grid-3" style="margin-bottom:16px">
+      <div class="panel" style="text-align:center">
+        <h3>앙상블 OOF R²</h3>
+        <div class="metric-big"><div class="mn" style="color:var(--green)">${ens.r2?.toFixed(4)||'-'}</div><div class="ml">결정계수 (1에 가까울수록 정확)</div></div>
+      </div>
+      <div class="panel" style="text-align:center">
+        <h3>앙상블 OOF MAE</h3>
+        <div class="metric-big"><div class="mn" style="color:var(--accent)">${ens.mae?.toFixed(3)||'-'}</div><div class="ml">평균 절대 오차 (점포 수)</div></div>
+      </div>
+      <div class="panel" style="text-align:center">
+        <h3>학습 행정동 수</h3>
+        <div class="metric-big"><div class="mn" style="color:var(--text)">${m.n_samples||'-'}</div><div class="ml">전국 행정동 (2020 기준)</div></div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="panel">
+        <h3>모델별 성능 비교</h3>
+        <table class="model-table">
+          <thead><tr><th>모델</th><th>OOF R²</th><th>OOF MAE</th><th></th></tr></thead>
+          <tbody>
+            ${[...modelNames,'Ensemble'].map(mn=>{
+              const md = models[mn]||{};
+              const r2 = md.r2??'-'; const mae= md.mae??'-';
+              const color = typeof r2==='number'?r2Color(r2):'var(--muted)';
+              const emoji = typeof r2==='number'?(r2>=0.8?'🟢':r2>=0.5?'🟡':'🔴'):'';
+              return `<tr>
+                <td style="font-weight:600">${mn==='Ensemble'?'<b>앙상블</b>':mn}</td>
+                <td><span class="badge-r2" style="background:${color}22;color:${color}">${typeof r2==='number'?r2.toFixed(4):r2}</span></td>
+                <td>${typeof mae==='number'?mae.toFixed(3):mae}</td>
+                <td>${emoji}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h3>5-Fold 검증 R² 추이</h3>
+        <div class="chart-wrap"><canvas id="fold-chart"></canvas></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>피처 중요도 (XGBoost 평균)</h3>
+        <div style="font-size:11px;margin-bottom:8px;display:flex;gap:14px">
+          <span style="color:#1e293b;font-weight:700">■ API 수집 데이터</span>
+          <span style="color:#7c3aed;font-weight:700">■ GIS 추론 데이터</span>
+        </div>
+        <div class="chart-wrap"><canvas id="fi-chart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>실제 vs 예측 (앙상블 OOF)</h3>
+        <div class="chart-wrap"><canvas id="scatter-chart"></canvas></div>
+      </div>
+    </div>
+  `;
+
+  new Chart(document.getElementById('fold-chart').getContext('2d'),{type:'line',data:{
+    labels:['Fold 1','Fold 2','Fold 3','Fold 4','Fold 5'],
+    datasets: modelNames.map((mn,i)=>({
+      label:mn, data: foldData[mn].map(f=>f.r2),
+      borderColor:['#2563eb','#7c3aed','#16a34a','#d97706','#e11d48'][i],
+      backgroundColor:['#2563eb18','#7c3aed18','#16a34a18','#d9770618','#e11d4818'][i],
+      fill:true,tension:.3,pointRadius:4,
+    }))
+  },options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#64748b',font:{size:11}}}},
+    scales:{x:{ticks:{color:'#64748b'},grid:{color:'#e2e8f3'}},
+            y:{ticks:{color:'#64748b'},grid:{color:'#e2e8f3'},title:{display:true,text:'R²',color:'#64748b'}}}}});
+
+  const fiVals = fi.values||[], fiKeys=(fi.features||[]);
+  const sortIdx=[...Array(fiVals.length).keys()].sort((a,b)=>fiVals[b]-fiVals[a]);
+  const fiSortedKeys = sortIdx.map(i=>fiKeys[i]);
+  const fiBgColors   = fiSortedKeys.map(k=>isGis(k)?GIS_PURPLE:'#475569');
+  new Chart(document.getElementById('fi-chart').getContext('2d'),{type:'bar',data:{
+    labels:sortIdx.map(i=>featLbl(fiKeys[i], featureLbl)),
+    datasets:[{data:sortIdx.map(i=>fiVals[i]),
+      backgroundColor:fiBgColors, borderRadius:6}]
+  },options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#64748b'},grid:{color:'#e2e8f3'}},
+            y:{ticks:{color:(c)=>featColor(fiSortedKeys[c.index]),font:{size:11}},grid:{color:'#e2e8f3'}}}}});
+
+  new Chart(document.getElementById('scatter-chart').getContext('2d'),{type:'scatter',data:{
+    datasets:[
+      {label:'행정동',data:scatter.map(s=>({x:s.actual,y:s.predicted})),backgroundColor:'#2563eb50',pointRadius:4},
+      {label:'y=x (완벽 예측)',type:'line',
+        data:[{x:0,y:0},{x:Math.max(...scatter.map(s=>s.actual)),y:Math.max(...scatter.map(s=>s.actual))}],
+        borderColor:'#ef4444',borderWidth:1.5,pointRadius:0,borderDash:[4,4]}
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#64748b',font:{size:11}}}},
+    scales:{x:{title:{display:true,text:'실제 점포 수',color:'#64748b'},ticks:{color:'#64748b'},grid:{color:'#e2e8f3'}},
+            y:{title:{display:true,text:'예측 점포 수',color:'#64748b'},ticks:{color:'#64748b'},grid:{color:'#e2e8f3'}}}}});
+}
+
+// ════════════════════════════════════════════════
+// TAB 3: 데이터 현황
+// ════════════════════════════════════════════════
+let dongMapCache = null;
+let tableFiltered = [];
+let tableSortCol = 'laundry_cnt';
+let tableSortDir = -1; // -1=내림차순
+let tableCurrentPage = 0;
+const TABLE_PAGE_SIZE = 50;
+
+// 실제 학습 데이터 테이블 컬럼 — /api/dong_map 이 반환하는 현재 17개 피처 + 타겟 기준
+// (모델 피처가 바뀌면 이 배열만 갱신하면 헤더·행이 함께 반영됨)
+const pct1 = v => v!=null ? (v*100).toFixed(1)+'%' : '-';
+const pct2 = v => v!=null ? (v*100).toFixed(2)+'%' : '-';
+const km1  = v => v!=null ? v.toFixed(1)+'km' : '-';
+const km2  = v => v!=null ? v.toFixed(2)+'km' : '-';
+const cntK = v => v!=null ? Math.round(v).toLocaleString()+'개' : '-';
+const num0 = v => v!=null ? Math.round(v).toLocaleString() : '-';
+const DATA_TABLE_COLS = [
+  {key:'adm_nm',              label:'행정동명',       fmt:v=>v||'-'},
+  {key:'ppltn_dnsty',         label:'인구밀도',       fmt:num0},
+  {key:'avg_fmember',         label:'평균 가구원',    fmt:v=>v!=null?v.toFixed(2):'-'},
+  {key:'avg_age',             label:'평균 연령',      fmt:v=>v!=null?v.toFixed(1)+'세':'-'},
+  {key:'net_migration_rate',  label:'순이동률',       fmt:pct2},
+  {key:'officetel_ratio',     label:'오피스텔 비율',  fmt:pct1},
+  {key:'nbr_ppltn_dnsty',     label:'이웃 인구밀도',  fmt:num0},
+  {key:'nbr_single_hh_ratio', label:'이웃 1인가구',   fmt:pct1},
+  {key:'nbr_avg_age',         label:'이웃 평균연령',  fmt:v=>v!=null?v.toFixed(1)+'세':'-'},
+  {key:'nbr_avg_area_m2',     label:'이웃 주거면적',  fmt:v=>v!=null?v.toFixed(1)+'㎡':'-'},
+  {key:'nbr_officetel_ratio', label:'이웃 오피스텔',  fmt:pct1},
+  {key:'nbr_corp_cnt',        label:'이웃 사업체수',  fmt:cntK},
+  {key:'dist_to_center',      label:'권역중심 거리',  fmt:km1},
+  {key:'pop_within_3km',      label:'3km 인구도달',   fmt:v=>v!=null?Math.round(v).toLocaleString()+'명':'-'},
+  {key:'dist_to_gosiwon',     label:'고시원 거리',    fmt:km2},
+  {key:'gosiwon_2km',         label:'2km 고시원수',   fmt:cntK},
+  {key:'academy_cnt',         label:'주변 학원수',    fmt:cntK},
+  {key:'nbr_academy_cnt',     label:'이웃 학원밀도',  fmt:v=>v!=null?v.toFixed(1):'-'},
+  {key:'laundry_cnt',         label:'미술학원 수 (y)', fmt:v=>v??0, target:true},
+];
+
+function renderDataTableHead() {
+  document.getElementById('dt-thead').innerHTML = '<tr>' + DATA_TABLE_COLS.map(c=>{
+    const color = c.target ? 'var(--green)' : featColor(c.key);
+    return `<th onclick="sortTableBy('${c.key}')" style="color:${color}">${c.label} <span class="sort-icon" id="si-${c.key}">⇅</span></th>`;
+  }).join('') + '</tr>';
+}
+
+// 섹션 2·3 공통 소스 — 모델이 실제 학습하는 17개 입력 피처 + 타겟 (train.py FEATURE_COLS − PRUNED_COLS)
+// 범위는 수도권 1,031개 행정동 실제 분포(min~max, /api/metrics feature_stats) 기준
+const SCHEMA_FEATS = [
+  {key:'ppltn_dnsty',        ko:'인구밀도',        src:'SGIS 인구통계',      type:'수치(명/km²)', range:'28.8 ~ 51,113', desc:'면적 대비 인구. 밀집 상권일수록 학원 수요 기반 ↑.'},
+  {key:'avg_fmember',        ko:'평균 가구원',     src:'SGIS 인구통계',      type:'수치(명)',     range:'1.3 ~ 3.3',      desc:'가구당 평균 인원. 높을수록 자녀 양육 가구 비중 ↑.'},
+  {key:'avg_age',           ko:'평균 연령',       src:'SGIS 인구통계',      type:'수치(세)',     range:'31.4 ~ 56.3',    desc:'주민 평균 연령. 낮을수록 젊은·유자녀 세대 비중.'},
+  {key:'net_migration_rate', ko:'순이동률',        src:'KOSIS 이동통계',     type:'수치(소수)',   range:'-0.01 ~ 0.00',   desc:'전입−전출 순이동률. 양수면 인구 유입 지역.'},
+  {key:'officetel_ratio',    ko:'오피스텔 비율',   src:'KOSIS 주택총조사',   type:'수치(소수)',   range:'0.00 ~ 0.16',    desc:'오피스텔 거주 비율. 도시형 소형주거 밀집 신호.'},
+  {key:'nbr_ppltn_dnsty',    ko:'이웃 인구밀도',   src:'GIS 공간랙(SGIS 경계)', type:'수치(명/km²)', range:'65 ~ 39,481', desc:'인접 행정동 평균 인구밀도(spatial lag).'},
+  {key:'nbr_single_hh_ratio', ko:'이웃 1인가구 비율', src:'GIS 공간랙(SGIS 경계)', type:'수치(소수)', range:'0.15 ~ 0.61', desc:'인접 동 1인가구 비율 평균.'},
+  {key:'nbr_avg_age',        ko:'이웃 평균 연령',  src:'GIS 공간랙(SGIS 경계)', type:'수치(세)',   range:'33.3 ~ 51.0',    desc:'인접 동 평균 연령.'},
+  {key:'nbr_avg_area_m2',    ko:'이웃 전용면적',   src:'GIS 공간랙(SGIS 경계)', type:'수치(㎡)',   range:'24.1 ~ 33.3',    desc:'인접 동 1인당 주거 전용면적.'},
+  {key:'nbr_officetel_ratio', ko:'이웃 오피스텔 비율', src:'GIS 공간랙(SGIS 경계)', type:'수치(소수)', range:'0.00 ~ 0.16', desc:'인접 동 오피스텔 비율.'},
+  {key:'nbr_corp_cnt',       ko:'이웃 사업체 수',  src:'GIS 공간랙(SGIS 경계)', type:'수치(개)',   range:'354 ~ 10,180',   desc:'인접 동 사업체 수 평균(상권 파급 효과).'},
+  {key:'dist_to_center',     ko:'권역중심 거리',   src:'GIS centroid',       type:'수치(km)',     range:'0.6 ~ 81.5',     desc:'권역 중심(도심)까지 직선거리. 도시 위계 반영.'},
+  {key:'pop_within_3km',     ko:'3km 인구 도달권', src:'GIS centroid',       type:'수치(명)',     range:'1,392 ~ 889,358', desc:'반경 3km 인구 도달권. 실질 배후 수요 규모.'},
+  {key:'dist_to_gosiwon',    ko:'고시원 거리',     src:'VWorld POI',         type:'수치(km)',     range:'0.01 ~ 25.9',    desc:'최근접 고시원 거리. 1인 저가거처 수요 근접성.'},
+  {key:'gosiwon_2km',        ko:'2km 고시원 수',   src:'VWorld POI',         type:'정수(개)',     range:'0 ~ 189',        desc:'반경 2km 고시원 수. 1인거처 밀집도.'},
+  {key:'academy_cnt',        ko:'주변 학원 수',    src:'소상공인 POI',       type:'정수(개)',     range:'0 ~ 1,343',      desc:'반경 1km 내 미술 외 학원 수. 학원가 밀도 — 최중요 피처.'},
+  {key:'nbr_academy_cnt',    ko:'이웃 동 학원밀도', src:'GIS 공간랙(SGIS 경계)', type:'수치(개)',   range:'0 ~ 662',        desc:'인접 동 학원밀도 평균(spatial lag). 검증된 강신호.'},
+];
+const _SUBS = '₀₁₂₃₄₅₆₇₈₉';
+const sub = n => String(n).split('').map(d=>_SUBS[+d]||d).join('');
+
+function renderSchemaTable() {
+  const idRow = `<tr>
+    <td><span class="sc-mono">adm_nm</span></td><td>행정동명</td><td>SGIS</td>
+    <td><span class="sc-badge sc-id">식별자</span></td><td>문자열</td><td>—</td><td>예) 합정동, 상수동</td></tr>`;
+  const featRows = SCHEMA_FEATS.map((f,i)=>{
+    const color = isGis(f.key) ? GIS_PURPLE : FEAT_BLACK;
+    return `<tr>
+      <td><span class="sc-mono" style="color:${color}">${f.key}</span></td>
+      <td>${f.ko}</td>
+      <td>${f.src}</td>
+      <td><span class="sc-badge sc-feat">입력 피처 X${sub(i+1)}</span></td>
+      <td>${f.type}</td>
+      <td>${f.range}</td>
+      <td>${f.desc}</td>
+    </tr>`;
+  }).join('');
+  const targetRow = `<tr style="background:var(--green)08">
+    <td><span class="sc-mono" style="color:var(--green)">laundry_cnt</span></td>
+    <td>미술학원 수</td><td>소상공인진흥공단</td>
+    <td><span class="sc-badge sc-target">타겟 변수 y</span></td>
+    <td>정수(개)</td><td>0 ~ 75개</td>
+    <td>행정동 중심 반경 1km 내 (입시 제외) 종합 미술학원 실제 개수. 모델이 예측하는 값.</td></tr>`;
+  document.getElementById('schema-tbody').innerHTML = idRow + featRows + targetRow;
+}
+
+function renderXyFeatList() {
+  document.getElementById('xy-feat-list').innerHTML = SCHEMA_FEATS.map((f,i)=>{
+    const gis = isGis(f.key);
+    const color = gis ? GIS_PURPLE : 'var(--accent)';
+    const bg = gis ? '#7c3aed22' : 'var(--accent)22';
+    return `<div class="xy-feat-row"><div class="xy-feat-num" style="background:${bg};color:${color}">${i+1}</div><span style="font-family:monospace;color:${color}">${f.key}</span><span style="color:var(--muted);font-size:11px;margin-left:4px">${f.ko}</span></div>`;
+  }).join('');
+}
+
+async function initDataTab() {
+  chartsInitialized.data = true;
+  try {
+    if(!metricsData) { const res=await fetch('/api/metrics'); metricsData=await res.json(); }
+    // 통계 렌더
+    renderDataTab(metricsData);
+    // 동시에 실제 데이터 테이블 로드
+    if(!dongMapCache) {
+      const res2 = await fetch('/api/dong_map');
+      dongMapCache = await res2.json();
+    }
+    // X→y 요약 업데이트
+    const cnts = dongMapCache.map(d=>d.laundry_cnt||0);
+    const avg = (cnts.reduce((a,b)=>a+b,0)/cnts.length).toFixed(2);
+    const max = Math.max(...cnts);
+    document.getElementById('xy-avg').textContent = avg;
+    document.getElementById('xy-note').innerHTML =
+      `전국 평균 ${avg}개<br>최대 ${max}개 / 0개 행정동: ${cnts.filter(c=>c===0).length}개`;
+    // 스키마(섹션2)·입력피처(섹션3)·테이블(섹션4) 헤더 렌더
+    renderSchemaTable();
+    renderXyFeatList();
+    renderDataTableHead();
+    tableFiltered = [...dongMapCache];
+    sortTableBy('laundry_cnt');
+  } catch(e) {
+    document.getElementById('data-content').innerHTML=`<div class="err-msg">로드 실패: ${e.message}</div>`;
+  }
+}
+
+function filterTable(query) {
+  if(!dongMapCache) return;
+  const q = query.trim().toLowerCase();
+  tableFiltered = q ? dongMapCache.filter(d=>(d.adm_nm||'').toLowerCase().includes(q)) : [...dongMapCache];
+  tableCurrentPage = 0;
+  renderDataTable();
+}
+
+function sortTableBy(col) {
+  if(tableSortCol === col) { tableSortDir *= -1; }
+  else { tableSortCol = col; tableSortDir = col==='adm_nm' ? 1 : -1; }
+  tableFiltered.sort((a,b)=>{
+    const av=a[col]??'', bv=b[col]??'';
+    if(typeof av==='string') return av.localeCompare(bv,'ko')*tableSortDir;
+    return (av-bv)*tableSortDir;
+  });
+  tableCurrentPage = 0;
+  renderDataTable();
+}
+
+function tablePage(dir) {
+  const maxPage = Math.ceil(tableFiltered.length/TABLE_PAGE_SIZE)-1;
+  tableCurrentPage = Math.max(0, Math.min(maxPage, tableCurrentPage+dir));
+  renderDataTable();
+}
+
+function renderDataTable() {
+  if(!tableFiltered.length) {
+    document.getElementById('dt-tbody').innerHTML='<tr><td colspan="19" style="text-align:center;padding:24px;color:var(--muted)">검색 결과 없음</td></tr>';
+    document.getElementById('dt-count-label').textContent='';
+    document.getElementById('pg-info').textContent='';
+    document.getElementById('pg-prev').disabled=true;
+    document.getElementById('pg-next').disabled=true;
+    return;
+  }
+  const start = tableCurrentPage*TABLE_PAGE_SIZE;
+  const end   = Math.min(start+TABLE_PAGE_SIZE, tableFiltered.length);
+  const rows  = tableFiltered.slice(start, end);
+
+  // 정렬 아이콘 업데이트
+  DATA_TABLE_COLS.forEach(({key:c})=>{
+    const el = document.getElementById('si-'+c);
+    const th = el?.parentElement;
+    if(!el||!th) return;
+    if(c===tableSortCol){ el.textContent=tableSortDir>0?'↑':'↓'; th.classList.add('sorted'); }
+    else { el.textContent='⇅'; th.classList.remove('sorted'); }
+  });
+
+  document.getElementById('dt-count-label').textContent=
+    `(${tableFiltered.length.toLocaleString()}개 행정동${tableFiltered.length<(dongMapCache?.length||0)?` — 전체 ${dongMapCache.length}개 중 검색`:''})`;
+  document.getElementById('pg-info').textContent=
+    `${(start+1).toLocaleString()}–${end.toLocaleString()} / ${tableFiltered.length.toLocaleString()}행`;
+  document.getElementById('pg-prev').disabled = tableCurrentPage===0;
+  document.getElementById('pg-next').disabled = end>=tableFiltered.length;
+
+  document.getElementById('dt-tbody').innerHTML = rows.map(d=>{
+    const cnt = d.laundry_cnt??0;
+    const cntClass = cnt===0?'cnt-0':cnt<=2?'cnt-low':cnt<=5?'cnt-mid':'cnt-high';
+    return '<tr>' + DATA_TABLE_COLS.map(c=>{
+      if(c.target) return `<td><span class="dt-cnt ${cntClass}">${cnt}</span></td>`;
+      return `<td>${c.fmt(d[c.key])}</td>`;
+    }).join('') + '</tr>';
+  }).join('');
+}
+
+function renderDataTab(m) {
+  const fs=m.feature_stats||{}, td=m.target_dist||{};
+  const featureLbl={
+    tot_ppltn:'총 인구',households:'세대 수',ppltn_dnsty:'인구밀도',
+    avg_fmember:'평균 가구원',avg_age:'평균 연령',single_hh_ratio:'1인가구 비율',
+    non_apt_ratio:'비아파트 비율',bila_ratio:'빌라 비율',
+    subway_dist_km:'지하철역 거리',univ_dist_km:'대학교 거리',
+    net_migration_rate:'순이동률',avg_area_m2:'1인당 주거면적',
+    officetel_ratio:'오피스텔 비율',juv_suprt_per:'유소년 부양비',corp_cnt:'사업체 수',
+    urban_single_idx:'도심 1인 지수',young_single_idx:'청년 1인 지수',hh_demand:'1인세대 수요'
+  };
+  const featureUnit={
+    tot_ppltn:'명',households:'세대',ppltn_dnsty:'명/km²',
+    avg_fmember:'명',avg_age:'세',single_hh_ratio:'',
+    non_apt_ratio:'',bila_ratio:'',
+    subway_dist_km:'km',univ_dist_km:'km',
+    net_migration_rate:'%',avg_area_m2:'㎡',monthly_rent_ratio:'',
+    officetel_ratio:'',juv_suprt_per:'',corp_cnt:'개',
+    urban_single_idx:'',young_single_idx:'',hh_demand:''
+  };
+  const total=Object.values(td).reduce((a,b)=>a+b,0);
+  const tdEntries=Object.entries(td);
+  const withLaundry=tdEntries.filter(([k])=>parseInt(k)>0).reduce((a,[,v])=>a+v,0);
+
+  document.getElementById('data-content').innerHTML=`
+    <div class="data-kpi">
+      <div class="kpi-box"><div class="kv">${m.n_samples||'-'}</div><div class="kl">수집 행정동 수</div></div>
+      <div class="kpi-box"><div class="kv" style="color:var(--green)">${total}</div><div class="kl">총 데이터 건수</div></div>
+      <div class="kpi-box"><div class="kv" style="color:var(--orange)">${withLaundry}</div><div class="kl">미술학원 1개↑ 행정동</div></div>
+      <div class="kpi-box"><div class="kv" style="color:var(--accent2)">${(withLaundry/total*100).toFixed(1)}%</div><div class="kl">유망 행정동 비율</div></div>
+    </div>
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="panel">
+        <h3>미술학원 수 분포 (타겟 변수)</h3>
+        <div class="chart-wrap"><canvas id="td-chart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>타겟 0 vs 1+ 비율</h3>
+        <div style="position:relative;height:240px;display:flex;align-items:center;justify-content:center">
+          <canvas id="pie-chart" style="max-height:220px;max-width:220px"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      ${Object.keys(fs).map((col,i)=>`
+        <div class="panel">
+          <h3 style="color:${featColor(col)}">${featLbl(col, featureLbl)} 분포</h3>
+          <div class="chart-wrap-sm"><canvas id="hist-${i}"></canvas></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">
+            ${['min','p50','max'].map(k=>`
+              <div style="background:var(--surface2);border-radius:6px;padding:8px;text-align:center">
+                <div style="font-size:11px;color:var(--muted)">${{min:'최솟값',p50:'중앙값',max:'최댓값'}[k]}</div>
+                <div style="font-size:14px;font-weight:700">${fs[col][k]?.toLocaleString()||'-'}</div>
+              </div>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>
+  `;
+
+  new Chart(document.getElementById('td-chart').getContext('2d'),{type:'bar',data:{
+    labels:tdEntries.map(([k])=>k+'개'),
+    datasets:[{data:tdEntries.map(([,v])=>v),
+      backgroundColor:tdEntries.map(([k])=>parseInt(k)===0?'#fca5a5':'#2563eb'),borderRadius:4}]
+  },options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:'#64748b'},grid:{color:'#e2e8f3'}},
+            y:{ticks:{color:'#64748b'},grid:{color:'#e2e8f3'}}}}});
+
+  const zero=td['0']||0;
+  new Chart(document.getElementById('pie-chart').getContext('2d'),{type:'doughnut',data:{
+    labels:['0개 (무점포 지역)','1개↑ (유망 지역)'],
+    datasets:[{data:[zero,withLaundry],backgroundColor:['#e2e8f3','#2563eb'],borderWidth:0,hoverOffset:4}]
+  },options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+    plugins:{legend:{position:'bottom',labels:{color:'#64748b',font:{size:11},padding:12}}}}});
+
+  Object.keys(fs).forEach((col,i)=>{
+    const stat=fs[col], hist=stat.hist||[];
+    const ctx=document.getElementById(`hist-${i}`)?.getContext('2d');
+    if(!ctx) return;
+    new Chart(ctx,{type:'bar',data:{
+      labels:hist.map((_,j)=>''),
+      datasets:[{data:hist,backgroundColor:'#7c3aed60',borderRadius:3}]
+    },options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{display:false},grid:{display:false}},
+              y:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'#e2e8f380'}}}}});
+  });
+}
+
+// ════════════════════════════════════════════════
+// TAB 4: 추론 마법사
+// ════════════════════════════════════════════════
+let featureMeta = [];   // /api/feature_meta 응답
+let featureToggles = {}; // {key: bool} 활성화 여부
+
+function wizardSetStep(stepNum) {
+  ['sc-1','sc-2','sc-3'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    el.classList.remove('active','done');
+    if(i+1<stepNum) el.classList.add('done');
+    else if(i+1===stepNum) el.classList.add('active');
+  });
+}
+
+function wizardSelect(method) {
+  simMethod=method;
+  document.querySelectorAll('.wiz-step').forEach(s=>s.classList.remove('active'));
+  const stepId = {address:'ws-2a', direct:'ws-2b', scenario:'ws-2c'}[method];
+  document.getElementById(stepId).classList.add('active');
+  wizardSetStep(2);
+  if(method==='scenario') updateAblation();
+}
+
+function wizardBack() {
+  document.querySelectorAll('.wiz-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('ws-1').classList.add('active');
+  wizardSetStep(1);
+  hideWizardResult();
+}
+
+function hideWizardResult() {
+  document.getElementById('wiz-empty').style.display='block';
+  document.getElementById('wiz-result-body').style.display='none';
+}
+
+// ── 피처 메타 로드 & UI 렌더 ─────────────────────────────────────
+async function initSimTab() {
+  chartsInitialized.sim=true;
+  try {
+    const res = await fetch('/api/feature_meta');
+    const data = await res.json();
+    featureMeta = data.features || [];
+    featureMeta.forEach(f => { featureToggles[f.key] = f.trained; });
+    renderDirectInputs();
+    renderScenarioSliders();
+  } catch(e) {
+    console.warn('feature_meta 로드 실패:', e);
+    renderDirectInputs();
+    renderScenarioSliders();
+  }
+}
+
+function fmtVal(f, v) {
+  if(f.fmt==='pct') return (v*100).toFixed(1)+'%';
+  if(f.fmt==='f1')  return v.toFixed(1);
+  if(f.fmt==='f2')  return v.toFixed(2);
+  return Math.round(v).toLocaleString();
+}
+
+function renderDirectInputs() {
+  const container = document.getElementById('direct-feat-list');
+  if(!container) return;
+  const categories = [...new Set(featureMeta.map(f=>f.category))];
+  let html = '';
+  categories.forEach(cat => {
+    const feats = featureMeta.filter(f=>f.category===cat);
+    html += `<div class="feat-category">${cat}</div>`;
+    feats.forEach(f => {
+      const checked = featureToggles[f.key] ? 'checked' : '';
+      const unavail = !f.trained;
+      const meanStr = f.mean!=null ? fmtVal(f, f.mean) : (f.default+'');
+      const meanUnit = f.unit ? ' '+f.unit : '';
+      html += `
+      <div class="feat-toggle-group${unavail?' unavailable':''}" id="dtg-${f.key}">
+        <div class="feat-toggle-header">
+          <input type="checkbox" class="feat-toggle-check" id="dtc-${f.key}"
+            ${checked} ${unavail?'disabled':''}
+            onchange="toggleFeat('${f.key}','direct')">
+          <label for="dtc-${f.key}" style="color:${featColor(f.key)}">${f.label}<span class="fth-unit">${f.unit}</span></label>
+        </div>
+        <div class="feat-input-inner" id="dti-${f.key}" ${!checked?'style="display:none"':''}>
+          <input type="number" id="di-${f.key}" value="${f.mean??f.default}"
+            min="${f.min}" max="${f.max}" step="${f.step}"
+            oninput="" style="margin-top:0">
+        </div>
+        ${unavail
+          ? `<div class="feat-unavail-tag">⚠ 데이터 미수집 — run_enrich_extra.py 실행 후 평균값 자동 사용</div>`
+          : `<div class="feat-mean-tag" id="dmean-${f.key}" ${checked?'style="display:none"':''}>평균값 사용: ${meanStr}${meanUnit}</div>`
+        }
+      </div>`;
+    });
+  });
+  container.innerHTML = html;
+}
+
+function renderScenarioSliders() {
+  const container = document.getElementById('scenario-feat-list');
+  if(!container) return;
+  const categories = [...new Set(featureMeta.map(f=>f.category))];
+  let html = '';
+  categories.forEach(cat => {
+    const feats = featureMeta.filter(f=>f.category===cat);
+    html += `<div class="feat-category">${cat}</div>`;
+    feats.forEach(f => {
+      const checked = featureToggles[f.key] ? 'checked' : '';
+      const unavail = !f.trained;
+      const curVal  = f.mean ?? f.default;
+      const meanStr = f.mean!=null ? fmtVal(f, f.mean) : (f.default+'');
+      const meanUnit = f.unit ? ' '+f.unit : '';
+      html += `
+      <div class="feat-toggle-group${unavail?' unavailable':''}" id="stg-${f.key}">
+        <div class="feat-toggle-header">
+          <input type="checkbox" class="feat-toggle-check" id="stc-${f.key}"
+            ${checked} ${unavail?'disabled':''}
+            onchange="toggleFeat('${f.key}','scenario')">
+          <label for="stc-${f.key}" style="color:${featColor(f.key)}">${f.label}
+            <span class="fth-unit" id="slbl-${f.key}">${fmtVal(f,curVal)}${meanUnit}</span>
+          </label>
+        </div>
+        <div class="feat-input-inner" id="sti-${f.key}" ${!checked?'style="display:none"':''}>
+          <input type="range" id="sl-${f.key}"
+            min="${f.min}" max="${f.max}" step="${f.step}" value="${curVal}"
+            oninput="updateSliderLabel('${f.key}')">
+        </div>
+        ${unavail
+          ? `<div class="feat-unavail-tag">⚠ 데이터 미수집 — 평균값 자동 사용</div>`
+          : `<div class="feat-mean-tag" id="smean-${f.key}" ${checked?'style="display:none"':''}>평균값 고정: ${meanStr}${meanUnit}</div>`
+        }
+      </div>`;
+    });
+  });
+  container.innerHTML = html;
+}
+
+function updateSliderLabel(key) {
+  const f = featureMeta.find(x=>x.key===key);
+  const el = document.getElementById('sl-'+key);
+  const lbl = document.getElementById('slbl-'+key);
+  if(!f||!el||!lbl) return;
+  const unit = f.unit ? ' '+f.unit : '';
+  lbl.textContent = fmtVal(f, +el.value) + unit;
+}
+
+function toggleFeat(key, mode) {
+  const prefix = mode==='direct' ? 'd' : 's';
+  const checked = document.getElementById(`${prefix[0]}tc-${key}${mode==='direct'?'':'c'}`);
+  // resolve checkbox id
+  const cbId = mode==='direct' ? `dtc-${key}` : `stc-${key}`;
+  const cb = document.getElementById(cbId);
+  const on = cb ? cb.checked : false;
+  featureToggles[key] = on;
+
+  const inputDiv = document.getElementById((mode==='direct'?'dti-':'sti-')+key);
+  const meanDiv  = document.getElementById((mode==='direct'?'dmean-':'smean-')+key);
+  const groupDiv = document.getElementById((mode==='direct'?'dtg-':'stg-')+key);
+
+  if(inputDiv) inputDiv.style.display = on?'block':'none';
+  if(meanDiv)  meanDiv.style.display  = on?'none':'block';
+  if(groupDiv) groupDiv.classList.toggle('disabled', !on);
+
+}
+
+function getSimParams() {
+  const params = new URLSearchParams();
+  featureMeta.forEach(f => {
+    if(!featureToggles[f.key]) return; // 꺼진 피처 → API가 평균값 사용
+    const elId = simMethod==='scenario' ? `sl-${f.key}` : `di-${f.key}`;
+    const el = document.getElementById(elId);
+    if(el) params.set(f.key, el.value);
+  });
+  return params;
+}
+
+// ── 결과 표시 ────────────────────────────────────────────────────
+function showWizardResult(predicted, methodLabel, featValues, actualLocations, usedMeans) {
+  wizardSetStep(3);
+  document.getElementById('wiz-shap-card').style.display='none';
+  document.getElementById('wiz-similar-card').style.display='none';
+  document.getElementById('wiz-empty').style.display='none';
+  document.getElementById('wiz-result-body').style.display='block';
+  document.getElementById('wiz-method-badge').textContent=methodLabel;
+  document.getElementById('wiz-pred-num').textContent=predicted;
+
+  const sub = predicted===0?'미술학원 수요 없음 (공백 지역)':
+              predicted<=2?'수요 낮음 — 진입 고려 가능':
+              predicted<=5?'수요 보통 — 경쟁 중간':'수요 높음 — 포화 주의';
+  document.getElementById('wiz-pred-sub').textContent=sub;
+  document.getElementById('wiz-pred-sub').style.color=
+    predicted===0?'var(--muted)':predicted<=2?'var(--orange)':predicted<=5?'var(--accent)':'var(--red)';
+
+  // 피처 바 (engineered 포함 전체)
+  const featCard=document.getElementById('wiz-feat-card');
+  if(featValues) {
+    const metaMap = Object.fromEntries(featureMeta.map(f=>[f.key,f]));
+    const meanSet = new Set(usedMeans||[]);
+    document.getElementById('wiz-feat-bars').innerHTML=Object.entries(featValues).map(([k,v])=>{
+      const meta = metaMap[k];
+      const label = meta?.label || featLbl(k);
+      const unit  = meta?.unit  || '';
+      const maxV  = meta?.max   || Math.max(Math.abs(v)*2, 1);
+      const pct   = Math.min(100, Math.abs(v)/maxV*100);
+      const fv    = meta ? fmtVal(meta,v) : v.toFixed(2);
+      const isMean = meanSet.has(k);
+      return `<div class="feat-bar">
+        <div class="name" title="${k}" style="color:${isMean?'var(--muted)':featColor(k)}">${label}</div>
+        <div class="track"><div class="fill" style="width:${pct}%;${isMean?'background:var(--muted)':''}"></div></div>
+        <div class="fval" style="${isMean?'color:var(--muted)':''}">${fv}${unit}${isMean?' *':''}</div>
+      </div>`;
+    }).join('');
+    if(meanSet.size>0) {
+      document.getElementById('wiz-feat-bars').innerHTML +=
+        `<div style="font-size:10px;color:var(--muted);margin-top:6px">* 평균값으로 대체된 피처</div>`;
+    }
+    featCard.style.display='block';
+  } else featCard.style.display='none';
+
+  // 실제 미술학원 목록
+  const actualCard=document.getElementById('wiz-actual-card');
+  if(actualLocations!==undefined) {
+    const list=actualLocations.length>0
+      ? actualLocations.map(l=>`<div class="laundry-item"><div class="li-name">🎨 ${l.name||'미술학원'}</div><div class="li-addr">${l.addr||''}</div></div>`).join('')
+      : '<div style="font-size:12px;color:var(--muted);padding:4px 0">반경 1km 내 미술학원 없음</div>';
+    document.getElementById('wiz-laundry-list').innerHTML=list;
+    actualCard.style.display='block';
+  } else actualCard.style.display='none';
+
+  const showCharts=(simMethod==='scenario');
+  document.getElementById('wiz-chart-1').style.display=showCharts?'block':'none';
+  document.getElementById('wiz-chart-2').style.display=showCharts?'block':'none';
+}
+
+function renderShap(d) {
+  const card=document.getElementById('wiz-shap-card');
+  const items=(d.contributions||[]).filter(c=>Math.abs(c.shap)>=0.005).slice(0,10);
+  if(!items.length){ card.style.display='none'; return; }
+  const metaMap=Object.fromEntries(featureMeta.map(f=>[f.key,f]));
+  const keys=items.map(c=>c.feature);
+  const labels=items.map(c=>metaMap[c.feature]?.label || c.label || featLbl(c.feature));
+  const vals=items.map(c=>c.shap);
+  const colors=vals.map(v=>v>=0?'#ef4444':'#3b82f6');
+  document.getElementById('wiz-shap-summary').innerHTML=
+    `전국 평균 <b>${d.base_value}개</b>에서 출발 → 이 지역 특성으로 <b>${d.predicted}개</b> 예측 `+
+    `(가법 트리 ${d.n_models}개 모델 평균 기준)`;
+  if(shapChart) shapChart.destroy();
+  shapChart=new Chart(document.getElementById('wiz-shap-chart').getContext('2d'),{
+    type:'bar',
+    data:{labels, datasets:[{data:vals, backgroundColor:colors, borderRadius:3}]},
+    options:{
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>`기여도 ${c.raw>=0?'+':''}${c.raw.toFixed(3)}개`}}},
+      scales:{
+        x:{title:{display:true,text:'예측값 기여도 (개)'},grid:{color:'#e5e7eb'}},
+        y:{ticks:{font:{size:11},color:(c)=>featColor(keys[c.index])}}
+      }
+    }
+  });
+  card.style.display='block';
+}
+
+async function fetchAndRenderShap(query) {
+  try {
+    const res=await fetch('/api/explain?'+query);
+    if(!res.ok){ document.getElementById('wiz-shap-card').style.display='none'; return; }
+    renderShap(await res.json());
+  } catch(e){ document.getElementById('wiz-shap-card').style.display='none'; }
+}
+
+function renderSimilar(d) {
+  const card=document.getElementById('wiz-similar-card');
+  const sims=d.similar||[];
+  if(!sims.length){ card.style.display='none'; return; }
+  const tEl=document.getElementById('wiz-similar-type');
+  const cl=d.cluster||{};
+  if(cl.type){
+    tEl.style.display='block';
+    tEl.innerHTML=`🏷️ 이 지점 상권 유형: <b>${cl.type}</b> `+
+      `<span style="font-weight:400;color:#7c6ba6">(전국 ${cl.type_size}개 동, 같은 유형 미술학원 평균 ${cl.type_avg_laundry}개)</span>`;
+  } else tEl.style.display='none';
+  const vEl=document.getElementById('wiz-similar-verdict');
+  const pos = d.gap<=-1.5, neg = d.gap>=1.5;
+  vEl.style.background = pos?'#ecfdf5':neg?'#fef2f2':'#f1f5f9';
+  vEl.style.color      = pos?'#047857':neg?'#b91c1c':'#475569';
+  vEl.innerHTML = `${d.verdict}<br><span style="font-weight:400">유사 상권 평균 <b>${d.similar_avg_laundry}개</b> vs 이 지역 예측 <b>${d.predicted}개</b> (격차 ${d.gap>0?'+':''}${d.gap})</span>`;
+  document.getElementById('wiz-similar-list').innerHTML = sims.map((s,i)=>{
+    const bar=Math.max(2,Math.min(100,s.similarity));
+    return `<div class="feat-bar" title="${s.adm_nm}">
+      <div class="name" style="flex:1.4">${i+1}. ${s.adm_nm}</div>
+      <div class="track" style="flex:1.2"><div class="fill" style="width:${bar}%;background:#6366f1"></div></div>
+      <div class="fval" style="min-width:46px">${s.similarity}%</div>
+      <div class="fval" style="min-width:60px;color:#0891b2;font-weight:700">🎨 ${s.laundry_cnt}개</div>
+    </div>`;
+  }).join('');
+  card.style.display='block';
+}
+
+async function fetchAndRenderSimilar(query) {
+  try {
+    const res=await fetch('/api/similar?'+query);
+    if(!res.ok){ document.getElementById('wiz-similar-card').style.display='none'; return; }
+    renderSimilar(await res.json());
+  } catch(e){ document.getElementById('wiz-similar-card').style.display='none'; }
+}
+
+function showWizardError(msg) {
+  document.getElementById('wiz-shap-card').style.display='none';
+  document.getElementById('wiz-similar-card').style.display='none';
+  document.getElementById('wiz-empty').style.display='none';
+  document.getElementById('wiz-result-body').style.display='block';
+  document.getElementById('wiz-method-badge').textContent='오류';
+  document.getElementById('wiz-pred-num').textContent='!';
+  document.getElementById('wiz-pred-sub').textContent=msg;
+  document.getElementById('wiz-feat-card').style.display='none';
+  document.getElementById('wiz-actual-card').style.display='none';
+  document.getElementById('wiz-chart-1').style.display='none';
+  document.getElementById('wiz-chart-2').style.display='none';
+}
+
+// 주소 방법
+async function wizardRunAddress() {
+  const addr=document.getElementById('sim-addr').value.trim();
+  if(!addr) return;
+  const btn=document.getElementById('btn-run-addr');
+  btn.disabled=true; btn.textContent='예측 중...';
+  try {
+    const res=await fetch('/predict?address='+encodeURIComponent(addr));
+    const d=await res.json();
+    if(!res.ok){ showWizardError(d.detail||'오류'); return; }
+    showWizardResult(d.predicted,`📍 주소 기반 — ${d.adm_nm||addr}`,
+      d.features, d.laundry_locations||[], []);
+    fetchAndRenderShap('address='+encodeURIComponent(addr));
+    fetchAndRenderSimilar('address='+encodeURIComponent(addr));
+  } catch(e){ showWizardError(e.message); }
+  finally { btn.disabled=false; btn.textContent='예측하기'; }
+}
+
+// 직접 입력 방법
+async function wizardRunDirect() {
+  const btn=document.getElementById('btn-run-direct');
+  btn.disabled=true; btn.textContent='예측 중...';
+  try {
+    const params=getSimParams();
+    const res=await fetch('/simulate?'+params.toString());
+    const d=await res.json();
+    showWizardResult(d.predicted,'📊 직접 입력', d.inputs, undefined, d.used_means||[]);
+    fetchAndRenderShap(params.toString());
+    fetchAndRenderSimilar(params.toString());
+  } catch(e){ showWizardError(e.message); }
+  finally { btn.disabled=false; btn.textContent='예측하기'; }
+}
+
+// 시나리오 실행
+async function runScenario() {
+  const btn = document.getElementById('btn-run-scenario');
+  const loading = document.getElementById('wiz-loading');
+  btn.disabled = true; btn.textContent = '연산 중...';
+  loading.style.display = 'flex';
+  try {
+    const params = getSimParams();
+    const [simRes, _] = await Promise.all([
+      fetch('/simulate?' + params.toString()).then(r => r.json()),
+      null
+    ]);
+    showWizardResult(simRes.predicted, '🎛️ 시나리오 탐색', simRes.inputs, undefined, simRes.used_means || []);
+    await Promise.all([
+      fetchAndRenderShap(params.toString()),
+      fetchAndRenderSimilar(params.toString()),
+      updateSensitivity(params),
+      updateSimCharts(params),
+      updateAblation(),
+    ]);
+  } catch(e) { console.warn(e); }
+  finally {
+    btn.disabled = false; btn.textContent = '▶ 예측 실행';
+    loading.style.display = 'none';
+  }
+}
+
+// 하위 호환 (wizardSelect에서 호출)
+async function updateSim() { await runScenario(); }
+
+// in-sample 전체(무제거) R²/MAE — 피처 제거 Δ 계산 기준으로만 사용
+let _ablationBaseline = null;
+
+async function updateAblation() {
+  const disabled = featureMeta
+    .filter(f => f.trained && !featureToggles[f.key])
+    .map(f => f.key);
+
+  try {
+    // 정직한 기준값(OOF) — 앱 전체 지표와 동일 (metrics.json Ensemble, R²=0.762)
+    if (!metricsData) { metricsData = await fetch('/api/metrics').then(r => r.json()); }
+    const oof     = (metricsData.models && metricsData.models.Ensemble) || {};
+    const baseR2  = (oof.r2  != null) ? oof.r2  : null;
+    const baseMae = (oof.mae != null) ? oof.mae : null;
+
+    const url = '/api/ablation' + (disabled.length ? '?disabled=' + disabled.join(',') : '');
+    const d = await fetch(url).then(r => r.json());
+
+    // in-sample 무제거 값 캐시 (Δ 산출용)
+    if (!disabled.length) _ablationBaseline = d;
+    const insBase = _ablationBaseline;
+
+    const r2El  = document.getElementById('abl-r2-diff');
+    const maeEl = document.getElementById('abl-mae-diff');
+
+    if (disabled.length && insBase && baseR2 != null) {
+      // in-sample 저하폭(Δ)을 정직한 OOF 기준값에 얹어 OOF 스케일 추정치로 표시
+      const dr2  = d.r2  - insBase.r2;
+      const dmae = d.mae - insBase.mae;
+      document.getElementById('abl-r2').textContent  = (baseR2  + dr2 ).toFixed(4);
+      document.getElementById('abl-mae').textContent = (baseMae + dmae).toFixed(3);
+      r2El.textContent  = (dr2  >= 0 ? '+' : '') + dr2.toFixed(4);
+      maeEl.textContent = (dmae >= 0 ? '+' : '') + dmae.toFixed(3);
+      r2El.className  = 'abl-diff ' + (dr2  >= 0 ? 'better' : 'worse');
+      maeEl.className = 'abl-diff ' + (dmae <= 0 ? 'better' : 'worse');
+    } else {
+      // 무제거 = 정직한 OOF 기준값 그대로 노출
+      document.getElementById('abl-r2').textContent  = (baseR2  != null) ? baseR2.toFixed(4)  : d.r2.toFixed(4);
+      document.getElementById('abl-mae').textContent = (baseMae != null) ? baseMae.toFixed(3) : d.mae.toFixed(3);
+      r2El.textContent  = '기준 (OOF)';
+      maeEl.textContent = '기준 (OOF)';
+      r2El.className  = 'abl-diff same';
+      maeEl.className = 'abl-diff same';
+    }
+  } catch(e) { console.warn('ablation 오류:', e); }
+}
+
+async function updateSensitivity(baseParams) {
+  try {
+    const base=await(await fetch('/simulate?'+baseParams.toString())).json();
+    const bp=base.predicted;
+    const tests=[];
+    const activeFeats=featureMeta.filter(f=>featureToggles[f.key]&&f.trained);
+    activeFeats.slice(0,4).forEach(f=>{
+      const el=document.getElementById('sl-'+f.key);
+      if(!el) return;
+      const cur=+el.value;
+      const bump=(f.fmt==='pct'||f.fmt==='f2')?cur+0.05:cur*1.1;
+      const p2=new URLSearchParams(baseParams);
+      p2.set(f.key, Math.min(bump,f.max));
+      tests.push({label:`${f.label} +10%`, url:'/simulate?'+p2.toString()});
+    });
+    if(!tests.length) { document.getElementById('sens-grid').innerHTML=''; return; }
+    const results=await Promise.all(tests.map(t=>fetch(t.url).then(r=>r.json())));
+    document.getElementById('sens-grid').innerHTML=tests.map((t,i)=>{
+      const diff=results[i].predicted-bp;
+      const dir=diff>0?'up':diff<0?'down':'';
+      return `<div class="sens-card">
+        <div class="sc-label">${t.label}</div>
+        <div class="sc-val">${results[i].predicted}개</div>
+        <div class="sc-dir ${dir}">${diff>0?'+'+diff:diff===0?'변화없음':diff}</div>
+      </div>`;
+    }).join('');
+  } catch(e){ console.warn(e); }
+}
+
+async function updateSimCharts(baseParams) {
+  const ppltnFeat=featureMeta.find(f=>f.key==='tot_ppltn');
+  const densFeat =featureMeta.find(f=>f.key==='ppltn_dnsty');
+  if(!ppltnFeat||!densFeat) return;
+
+  const ppltnRange=[2000,5000,10000,15000,20000,30000,40000,50000,60000];
+  const densRange =[500,2000,5000,10000,20000,30000,50000,70000];
+
+  const [ppltnPreds,densPreds]=await Promise.all([
+    Promise.all(ppltnRange.map(v=>{ const p=new URLSearchParams(baseParams); p.set('tot_ppltn',v); return fetch('/simulate?'+p).then(r=>r.json()); })),
+    Promise.all(densRange.map(v=>{ const p=new URLSearchParams(baseParams); p.set('ppltn_dnsty',v); return fetch('/simulate?'+p).then(r=>r.json()); }))
+  ]);
+
+  if(simLineChart) simLineChart.destroy();
+  if(simLineChart2) simLineChart2.destroy();
+
+  simLineChart=new Chart(document.getElementById('sim-line-chart').getContext('2d'),{type:'line',data:{
+    labels:ppltnRange.map(v=>(v/1000).toFixed(0)+'K명'),
+    datasets:[{label:'예측 점포 수',data:ppltnPreds.map(d=>d.predicted),
+      borderColor:'#2563eb',backgroundColor:'#2563eb15',fill:true,tension:.4,pointBackgroundColor:'#2563eb',pointRadius:5}]
+  },options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#64748b'}}},
+    scales:{x:{ticks:{color:'#64748b'},grid:{color:'#e2e8f3'}},
+            y:{ticks:{color:'#64748b'},grid:{color:'#e2e8f3'},beginAtZero:true,
+               title:{display:true,text:'예측 점포 수',color:'#64748b'}}}}});
+
+  simLineChart2=new Chart(document.getElementById('sim-line-chart2').getContext('2d'),{type:'line',data:{
+    labels:densRange.map(v=>(v/1000).toFixed(0)+'K/km²'),
+    datasets:[{label:'예측 점포 수',data:densPreds.map(d=>d.predicted),
+      borderColor:'#7c3aed',backgroundColor:'#7c3aed15',fill:true,tension:.4,pointBackgroundColor:'#7c3aed',pointRadius:5}]
+  },options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#64748b'}}},
+    scales:{x:{ticks:{color:'#64748b'},grid:{color:'#e2e8f3'}},
+            y:{ticks:{color:'#64748b'},grid:{color:'#e2e8f3'},beginAtZero:true,
+               title:{display:true,text:'예측 점포 수',color:'#64748b'}}}}});
+}
+</script>
+</body>
+</html>

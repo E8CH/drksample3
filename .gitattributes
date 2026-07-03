@@ -1,0 +1,2 @@
+*.pkl filter=lfs diff=lfs merge=lfs -text
+data/raw/academy_poi.json filter=lfs diff=lfs merge=lfs -text
